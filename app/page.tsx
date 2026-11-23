@@ -151,7 +151,10 @@ export default async function Home() {
           <section className="panel">
             <div className="reveal-head">
               <h2 className="panel-title">Rounds</h2>
-              {game.status === "active" && <Link className="btn ghost small" href="/rounds/new">+ Call a vote</Link>}
+              <div className="actions">
+                <Link className="btn ghost small" href="/history">📊 Who voted for whom</Link>
+                {game.status === "active" && <Link className="btn ghost small" href="/rounds/new">+ Call a vote</Link>}
+              </div>
             </div>
             <p className="panel-sub">This game, most recent first.</p>
             <div className="rounds">

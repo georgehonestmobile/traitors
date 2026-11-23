@@ -413,6 +413,12 @@ function withEntries(state: RevealState, entries: PaperEntries) {
   };
 }
 
+/** The votes as they were revealed: paper votes filled in, blank papers left out. */
+export async function revealedVotes(state: RevealState): Promise<VotePair[]> {
+  const entries = state.paperIds?.length ? await getPaperEntries(state.roundId) : {};
+  return counted(withEntries(state, entries).order);
+}
+
 const lastVoteIndex = (beats: ScriptBeat[]) => beats.reduce((last, b, i) => (b.kind === "vote" ? i : last), 0);
 
 /** Office votes are settled once the script has moved past the last vote (a tie or verdict card exists). */
