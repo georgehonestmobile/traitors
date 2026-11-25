@@ -12,7 +12,29 @@ import { getStore } from "./store";
  *    ("Faithful" or "Traitor", never whether they were recruited). Nobody else's role appears.
  *  - Players who have left show as "Out", without saying how.
  * No commentary or analysis: just the votes.
+ *
+ * The host can correct a vote for this table (e.g. someone told the host their vote when their
+ * ballot didn't work). Corrections only change the table: the round's result stays as it was.
  */
+
+/** Corrections by round, then voter: a player id, or null for "no vote". */
+export type Corrections = Record<string, Record<string, string | null>>;
+const correctionsKey = (gameId: string) => `history:corrections:${gameId}`;
+
+export async function getCorrections(gameId: string) {
+  return (await getStore().getJSON<Corrections>(correctionsKey(gameId))) ?? {};
+}
+
+/** `targetId` undefined removes the correction, so the table shows the recorded vote again. */
+export async function setCorrection(gameId: string, roundId: string, voterId: string, targetId: string | null | undefined) {
+  const all = await getCorrections(gameId);
+  const round = { ...(all[roundId] ?? {}) };
+  if (targetId === undefined) delete round[voterId];
+  else round[voterId] = targetId;
+  if (Object.keys(round).length) all[roundId] = round;
+  else delete all[roundId];
+  await getStore().setJSON(correctionsKey(gameId), all);
+}
 
 export type HistoryCell =
   | { kind: "vote"; targetId: string; target: string; tiebreak?: string }
@@ -35,6 +57,9 @@ export type VoteHistory = {
   rows: { id: string; name: string; cells: HistoryCell[] }[];
   /** Targets with more than one vote in a round get a colour, the same one all the way through. */
   colours: Record<string, number>;
+  /** Everyone who appears, for the host's correction form. */
+  people: { id: string; name: string }[];
+  corrections: { round: number; roundId: string; voterId: string; voter: string; target: string | null }[];
 };
 
 const and = (items: string[]) =>
@@ -42,6 +67,7 @@ const and = (items: string[]) =>
 
 export async function voteHistory(game: Game): Promise<VoteHistory> {
   const store = getStore();
+  const fixes = await getCorrections(game.id);
   const all = (await store.listRounds(500)).filter((r) => r.gameId === game.id && !r.test && !r.cancelledAt);
   const revealed = (
     await Promise.all(
@@ -60,6 +86,13 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
   for (const { round } of revealed) for (const p of round.players) if (!names.has(p.id)) names.set(p.id, p.name);
   const name = (id: string) => names.get(id) ?? "Unknown";
   const cast = new Map(game.cast.map((c) => [c.playerId, c]));
+  // Anyone named only in a correction (in rounds that are still in the table).
+  const allPlayers = new Map(all.flatMap((r) => r.players.map((p) => [p.id, p.name] as const)));
+  for (const { round } of revealed) {
+    for (const [voterId, targetId] of Object.entries(fixes[round.id] ?? {})) {
+      for (const id of [voterId, targetId]) if (id && !names.has(id)) names.set(id, allPlayers.get(id) ?? "Unknown");
+    }
+  }
 
   const rounds: HistoryRound[] = [];
   const columns: Map<string, HistoryCell>[] = [];
@@ -67,7 +100,11 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
 
   for (const { round, reveal } of revealed) {
     const at = when(round);
-    const votes = await revealedVotes(reveal);
+    // The votes as revealed, with the host's corrections applied.
+    const fixed = fixes[round.id] ?? {};
+    const votes = (await revealedVotes(reveal))
+      .filter((v) => !(v.voterId in fixed))
+      .concat(Object.entries(fixed).flatMap(([voterId, targetId]) => (targetId ? [{ voterId, targetId }] : [])));
     const outcome = reveal.outcome!;
     const tb = outcome.tiebreak;
     const revotes = new Map((tb?.revote?.votes ?? []).map((v) => [v.voterId, v.targetId]));
@@ -84,7 +121,7 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
       const re = revotes.get(id);
       if (target) {
         column.set(id, { kind: "vote", targetId: target, target: name(target), ...(re ? { tiebreak: name(re) } : {}) });
-      } else if (inRound.has(id)) {
+      } else if (inRound.has(id) || id in fixed) {
         column.set(id, { kind: "none" });
       } else {
         const c = cast.get(id);
@@ -129,7 +166,17 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
     .sort((a, b) => a[1].localeCompare(b[1]))
     .map(([id, n]) => ({ id, name: n, cells: columns.map((col) => col.get(id)!) }));
 
-  return { rounds, rows, colours };
+  const corrections = revealed.flatMap(({ round }, i) =>
+    Object.entries(fixes[round.id] ?? {}).map(([voterId, targetId]) => ({
+      round: i + 1,
+      roundId: round.id,
+      voterId,
+      voter: name(voterId),
+      target: targetId ? name(targetId) : null,
+    })),
+  );
+  const people = [...names.entries()].map(([id, n]) => ({ id, name: n })).sort((a, b) => a.name.localeCompare(b.name));
+  return { rounds, rows, colours, people, corrections };
 }
 
 function tallyText(order: { targetId: string }[], name: (id: string) => string) {

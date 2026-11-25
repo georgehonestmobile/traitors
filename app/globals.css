@@ -434,6 +434,14 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 .vh-hint { font-size: 13px; color: #5d6b64; }
 .vh-back { color: #213a33; font-weight: 600; text-decoration: none; padding: 6px 4px; }
 .vh-back:hover { text-decoration: underline; }
+.vh-fix { flex-basis: 100%; }
+.vh-fix .vh-back { background: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.vh-fix-body { margin-top: 8px; padding: 12px 14px; border: 1px solid #d8d4c8; border-radius: 8px; background: #fbfaf6; }
+.vh-fix-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: #1f2b26; }
+.vh-fix-row select { width: auto; background: #fff; color: #1f2b26; border: 1px solid #c9c4b6; border-radius: 6px; padding: 6px 8px; font-size: 14px; }
+.vh-fix-list { margin: 10px 0 0; padding-left: 18px; color: #1f2b26; font-size: 14px; }
+.vh-link { background: none; border: 0; color: #213a33; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.vh-error { color: #a33a2f; font-size: 14px; margin: 8px 0 0; }
 .vh-sheet { max-width: 1200px; margin: 0 auto; font-family: var(--font-body), system-ui, sans-serif; }
 .vh-kicker { letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; font-size: 13px; color: #4c5a53; }
 .vh-title { font-family: var(--font-body), system-ui, sans-serif; font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 4px; color: #1f2b26; }

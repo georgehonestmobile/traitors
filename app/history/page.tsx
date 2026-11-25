@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getCurrentGame } from "@/lib/game";
 import { voteHistory, type HistoryCell } from "@/lib/history";
 import { PrintButton } from "@/components/PrintButton";
+import { HistoryCorrections } from "@/components/HistoryCorrections";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ function Cell({ cell, colours }: { cell: HistoryCell; colours: Record<string, nu
 export default async function HistoryPage() {
   await requireAdmin();
   const game = await getCurrentGame();
-  const { rounds, rows, colours } = await voteHistory(game);
+  const { rounds, rows, colours, people, corrections } = await voteHistory(game);
   const first = rounds[0]?.at;
   const last = rounds[rounds.length - 1]?.at;
 
@@ -41,6 +42,11 @@ export default async function HistoryPage() {
         <Link href="/" className="vh-back">← Back</Link>
         <PrintButton />
         <span className="vh-hint">Only revealed rounds and public information are shown. Safe to share with everyone.</span>
+        <HistoryCorrections
+          rounds={rounds.map((r, i) => ({ id: r.id, label: `Round ${i + 1} · ${day(r.at)}` }))}
+          people={people}
+          corrections={corrections}
+        />
       </div>
 
       <div className="vh-sheet">
