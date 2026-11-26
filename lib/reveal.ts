@@ -836,7 +836,7 @@ async function recordBanished(round: Round, state: RevealState) {
   const player = playerById(round, outcomeOf(state).banished[0] ?? "");
   if (!player) return;
   await banish(round.gameId, player, { id: round.id, title: round.title });
-  await removeFromOpenRounds(round.gameId, player, { exceptRoundId: round.id });
+  await removeFromOpenRounds(round.gameId, player, { exceptRoundId: round.id, how: "banished" });
 }
 
 /** Forget the reveal so it can be run again. Messages already posted in Slack stay. */

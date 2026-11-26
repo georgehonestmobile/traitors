@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, relative } from "@/lib/format";
 import { departures, gameStats, getCurrentGame, getNotPlaying } from "@/lib/game";
+import { tidyOpenRounds } from "@/lib/departure";
 import { undecidedAttendees } from "@/lib/meeting";
 import { getReveal } from "@/lib/reveal";
 import { formatDay, summarize, todayIn } from "@/lib/schedule";
@@ -64,11 +65,17 @@ export default async function Home() {
     slackError = e instanceof Error ? e.message : String(e);
   }
 
-  const [game, notPlayingIds, rounds] = await Promise.all([
+  const [game, notPlayingIds, loaded] = await Promise.all([
     getCurrentGame(),
     getNotPlaying(everyone),
     store.listRounds(100),
   ]);
+  // Anyone who has left but is still in an open or upcoming round is taken out now.
+  const tidied = await tidyOpenRounds(game, loaded, notPlayingIds).catch((e) => {
+    console.error(e);
+    return false;
+  });
+  const rounds = tidied ? await store.listRounds(100) : loaded;
   const notPlaying = new Set(notPlayingIds);
   const directory = everyone.filter((p) => !notPlaying.has(p.id));
   const castIds = new Set(game.cast.map((c) => c.playerId));

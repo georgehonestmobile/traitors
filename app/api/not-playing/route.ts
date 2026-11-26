@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
-import { setNotPlaying } from "@/lib/game";
+import { getCurrentGame, setNotPlaying } from "@/lib/game";
+import { removeFromOpenRounds } from "@/lib/departure";
 import { listPlayers } from "@/lib/slack";
 
 /** Body: { playerId, notPlaying: boolean } */
@@ -12,6 +13,12 @@ export async function POST(req: Request) {
     const playerId = String(body.playerId ?? "");
     if (!directory.some((p) => p.id === playerId)) return NextResponse.json({ error: "Unknown player." }, { status: 400 });
     await setNotPlaying(playerId, body.notPlaying === true, directory);
+    // Not playing: take them out of the current game's open and upcoming rounds.
+    if (body.notPlaying === true) {
+      const game = await getCurrentGame();
+      const p = directory.find((x) => x.id === playerId)!;
+      await removeFromOpenRounds(game.id, { id: p.id, name: p.name }, { how: "left" });
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

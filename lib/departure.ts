@@ -1,17 +1,18 @@
 import * as msg from "./messages";
 import { roundStatus } from "./rounds";
 import * as slack from "./slack";
-import { getStore, rsvpKey, scheduledBallotId, type Rsvp } from "./store";
+import type { Game } from "./game";
+import { getStore, rsvpKey, scheduledBallotId, type Round, type Rsvp } from "./store";
 
 /**
- * A player has left the game (murdered or banished). Take them out of every open or upcoming
+ * A player has left the game (murdered, banished, removed, or marked as not playing). Take them out of every open or upcoming
  * round in that game: their vote no longer counts, pending DMs to them are withdrawn, and anyone
  * who voted for them is asked to vote again. Returns the titles of the rounds affected.
  */
 export async function removeFromOpenRounds(
   gameId: string,
   player: { id: string; name: string },
-  opts: { exceptRoundId?: string } = {},
+  opts: { exceptRoundId?: string; how?: msg.LeftHow } = {},
 ): Promise<string[]> {
   const store = getStore();
   const rounds = (await store.listRounds(100)).filter((r) => {
@@ -60,11 +61,41 @@ export async function removeFromOpenRounds(
       if (round.test || !voter) continue;
       try {
         const channel = round.delivery[voter.id]?.channel ?? (await slack.openDm(voter.id));
-        await slack.postMessage(channel, msg.revoteMessage(round, voter, player.name));
+        await slack.postMessage(channel, msg.revoteMessage(round, voter, player.name, opts.how ?? "murdered"));
       } catch (e) {
         console.error(e);
       }
     }
   }
   return rounds.map((r) => r.title);
+}
+
+/**
+ * Players in an open or upcoming round who shouldn't be there: no longer in the cast (removed,
+ * murdered or banished) or marked as not playing. Without a cast, anyone can play.
+ */
+export function strayPlayers(round: Round, game: Game, notPlaying: Set<string>) {
+  const cast = new Map(game.cast.map((c) => [c.playerId, c]));
+  return round.players.filter((p) => notPlaying.has(p.id) || (game.cast.length > 0 && cast.get(p.id)?.status !== "in"));
+}
+
+/**
+ * Take anyone who has left out of the game's open and upcoming rounds. Catches players removed
+ * before this check existed, or anything a failed Slack call left behind. Returns whether anything
+ * changed.
+ */
+export async function tidyOpenRounds(game: Game, rounds: Round[], notPlaying: string[]) {
+  const skip = new Set(notPlaying);
+  const stray = new Map<string, { id: string; name: string }>();
+  for (const r of rounds) {
+    const status = roundStatus(r);
+    if (r.gameId !== game.id || (status !== "open" && status !== "scheduled")) continue;
+    for (const p of strayPlayers(r, game, skip)) stray.set(p.id, p);
+  }
+  for (const p of stray.values()) {
+    const c = game.cast.find((m) => m.playerId === p.id);
+    const how: msg.LeftHow = c?.status === "murdered" ? "murdered" : c?.status === "banished" ? "banished" : "left";
+    await removeFromOpenRounds(game.id, p, { how });
+  }
+  return stray.size > 0;
 }

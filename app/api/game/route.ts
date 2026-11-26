@@ -37,9 +37,13 @@ export async function POST(req: Request) {
         await games.addPlayers(game.id, players);
         break;
       }
-      case "remove":
+      case "remove": {
+        const m = game.cast.find((c) => c.playerId === playerId);
         await games.removePlayer(game.id, playerId);
+        // They're no longer playing: take them out of open and upcoming rounds too.
+        if (m) await removeFromOpenRounds(game.id, { id: m.playerId, name: m.name }, { how: "left" });
         break;
+      }
       case "role":
         if (body.role !== "faithful" && body.role !== "traitor") throw new games.GameError("Unknown role.");
         await games.setRole(game.id, playerId, body.role);
@@ -52,7 +56,7 @@ export async function POST(req: Request) {
         const player = m ? { id: m.playerId, name: m.name, avatar: m.avatar } : (await listPlayers()).find((p) => p.id === playerId);
         if (!player) throw new games.GameError("Unknown player.");
         await games.banish(game.id, player);
-        await removeFromOpenRounds(game.id, player);
+        await removeFromOpenRounds(game.id, player, { how: "banished" });
         break;
       }
       case "murder": {
@@ -63,7 +67,7 @@ export async function POST(req: Request) {
         // No DM to the murdered player: the murder is announced in the channel.
         let warning: string | undefined;
         try {
-          await removeFromOpenRounds(game.id, player);
+          await removeFromOpenRounds(game.id, player, { how: "murdered" });
         } catch (e) {
           console.error(e);
           warning = `Recorded, but ${m.name} couldn't be taken out of open votes: ${e instanceof Error ? e.message : e}`;

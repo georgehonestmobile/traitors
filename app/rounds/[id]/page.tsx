@@ -5,6 +5,8 @@ import { formatDateTime, relative } from "@/lib/format";
 import { getPaperVotes, getRsvps } from "@/lib/meeting";
 import { getReveal, getRevealDefaults, paperSettled, toView } from "@/lib/reveal";
 import { getRevotes, revoteSettled } from "@/lib/revote";
+import { tidyOpenRounds } from "@/lib/departure";
+import { getCurrentGame, getNotPlaying } from "@/lib/game";
 import { roundStatus } from "@/lib/rounds";
 import { listChannels, type Channel } from "@/lib/slack";
 import { getStore, inOffice, joinLocksAt } from "@/lib/store";
@@ -26,8 +28,19 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   await requireAdmin();
   const { id } = await params;
   const store = getStore();
-  const round = await store.getRound(id);
+  let round = await store.getRound(id);
   if (!round) notFound();
+  // Anyone who has left the game (removed, out, or marked as not playing) is taken out of this round.
+  if (round.gameId && !round.cancelledAt) {
+    const game = await getCurrentGame();
+    if (game.id === round.gameId) {
+      const tidied = await tidyOpenRounds(game, [round], await getNotPlaying([])).catch((e) => {
+        console.error(e);
+        return false;
+      });
+      if (tidied) round = (await store.getRound(id)) ?? round;
+    }
+  }
 
   const votes = await store.getVotes(id);
   const votedAt = new Map(votes.map((v) => [v.voterId, v.at]));

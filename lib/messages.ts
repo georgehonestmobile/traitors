@@ -155,12 +155,21 @@ export function targetGoneMessage(round: Round, voter: Player): Message {
   };
 }
 
-/** Sent to someone whose vote was for a player who has since been murdered. */
-export function revoteMessage(round: Round, voter: Player, outName: string): Message {
+/** How a player left: shown to anyone whose vote for them no longer counts. */
+export type LeftHow = "murdered" | "banished" | "left";
+const LEFT: Record<LeftHow, { emoji: string; text: string }> = {
+  murdered: { emoji: "🔪", text: "has been murdered" },
+  banished: { emoji: "⚖️", text: "has been banished" },
+  left: { emoji: "👋", text: "is no longer playing" },
+};
+
+/** Sent to someone whose vote was for a player who has since left the game. */
+export function revoteMessage(round: Round, voter: Player, outName: string, how: LeftHow = "murdered"): Message {
+  const l = LEFT[how];
   return {
-    text: `${outName} has been murdered, so your vote no longer counts. Please vote again.`,
+    text: `${outName} ${l.text}, so your vote no longer counts. Please vote again.`,
     blocks: [
-      section(`🔪 *${esc(round.title)}*\n\n*${esc(outName)}* has been murdered, so your vote for them no longer counts. Please vote again.`),
+      section(`${l.emoji} *${esc(round.title)}*\n\n*${esc(outName)}* ${l.text}, so your vote for them no longer counts. Please vote again.`),
       ballotBlock(round, voter),
       context(round.format === "meeting" && round.meeting ? `Advance votes close when the meeting starts, ${slackDate(round.meeting.at)}.` : `Voting closes ${slackDate(round.closesAt)}.`),
     ],
