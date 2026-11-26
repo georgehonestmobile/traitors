@@ -6,6 +6,8 @@ import { formatDay, PROPOSED_SCHEDULE, type ScheduleKind, type ScheduleRow, type
 import { gameAction } from "./gameApi";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { murder: "🔪 Murder", banishment: "🗡️ Banishment", end: "🏁 End game" };
+const and = (items: string[]) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 const KIND_SHORT: Record<ScheduleKind, string> = { murder: "Murder", banishment: "Banishment", end: "End game" };
 
 type Props = {
@@ -165,6 +167,12 @@ export function SchedulePanel({ summary, plannedStart, today, ended, setUp = {} 
           <p>
             ↩️ {summary.skipped} skipped (e.g. a recruitment instead of a murder): <b>{summary.plannedEnd}</b> would reach the end game instead of {planned}.
             Add an extra murder or banishment to get back on track.
+          </p>
+        )}
+        {summary.removed.length > 0 && (
+          <p>
+            ➖ {summary.removed.length} removed from the game since the schedule started ({and(summary.removed.map((x) => x.name))}). The
+            player counts below take {summary.removed.length === 1 ? "them" : "each one"} off from when they left.
           </p>
         )}
         {summary.extra > 0 && <p>➕ {summary.extra} more {summary.extra === 1 ? "player has" : "players have"} left than the schedule plans for.</p>}

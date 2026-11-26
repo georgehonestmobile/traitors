@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, relative } from "@/lib/format";
-import { departures, gameStats, getCurrentGame, getNotPlaying } from "@/lib/game";
+import { departures, gameStats, getCurrentGame, getNotPlaying, removals } from "@/lib/game";
 import { tidyOpenRounds } from "@/lib/departure";
 import { undecidedAttendees } from "@/lib/meeting";
 import { getReveal } from "@/lib/reveal";
@@ -89,7 +89,13 @@ export default async function Home() {
   const now = Date.now();
   const gameNumber = Number(game.name.match(/^Game (\d+)$/)?.[1]);
   const today = todayIn(process.env.APP_TIMEZONE || "Europe/London");
-  const schedule = summarize(game.schedule ?? [], game.plannedStart ?? game.cast.length, departures(game), today);
+  const schedule = summarize(
+    game.schedule ?? [],
+    game.plannedStart ?? game.cast.length,
+    departures(game),
+    today,
+    removals(game, notPlayingIds),
+  );
   const reveals = await Promise.all(
     thisGame.filter((r) => roundStatus(r, now) === "closed").map(async (r) => [r.id, await getReveal(r.id)] as const),
   );

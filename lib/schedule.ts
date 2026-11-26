@@ -17,6 +17,9 @@ export type ScheduleItem = {
 /** Who actually left, in order. */
 export type Departure = { playerId: string; name: string; how: "banished" | "murdered"; at: string };
 
+/** Someone taken out of the game without a murder or banishment (removed, or marked not playing). */
+export type Removal = { playerId: string; name: string; at: string };
+
 export type ScheduleRow = ScheduleItem & {
   weekday: string;
   /** Planned players remaining before and after this event. */
@@ -38,6 +41,8 @@ export type ScheduleSummary = {
   /** Events on or before today that haven't happened yet. */
   overdue: number;
   skipped: number;
+  /** Players removed since the schedule started: they come off the counts from when they left. */
+  removed: Removal[];
 };
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -61,15 +66,31 @@ export function sortSchedule(items: ScheduleItem[]) {
   return items.map((it, i) => ({ it, i })).sort((a, b) => a.it.date.localeCompare(b.it.date) || a.i - b.i).map((x) => x.it);
 }
 
-export function summarize(items: ScheduleItem[], plannedStart: number, departures: Departure[], today: string): ScheduleSummary {
+export function summarize(
+  items: ScheduleItem[],
+  plannedStart: number,
+  departures: Departure[],
+  today: string,
+  removals: Removal[] = [],
+): ScheduleSummary {
   const outs = [...departures].sort((a, b) => a.at.localeCompare(b.at));
+  const sorted = sortSchedule(items);
+  const removed = [...removals].sort((a, b) => a.at.localeCompare(b.at));
   let remaining = plannedStart;
   let k = 0;
+  let r = 0;
   let overdue = 0;
   let skipped = 0;
-  const rows: ScheduleRow[] = sortSchedule(items).map((it) => {
+  const rows: ScheduleRow[] = sorted.map((it) => {
     const base = { ...it, weekday: weekdayName(it.date), mismatch: false };
     const timing = it.date < today ? "overdue" : it.date === today ? "today" : "upcoming";
+    // Anyone removed before this event comes off the count first. An event that has happened is
+    // placed at the time it was recorded; one still to come at the end of its day.
+    const at = it.kind !== "end" && !it.skipped && outs[k] ? outs[k].at : `${it.date}T23:59:59.999Z`;
+    while (r < removed.length && removed[r].at < at) {
+      remaining--;
+      r++;
+    }
     if (it.kind === "end") return { ...base, before: remaining, after: remaining, status: timing === "overdue" ? "done" : timing };
     if (it.skipped) {
       skipped++;
@@ -97,6 +118,7 @@ export function summarize(items: ScheduleItem[], plannedStart: number, departure
     extra: Math.max(0, outs.length - k),
     overdue,
     skipped,
+    removed,
   };
 }
 

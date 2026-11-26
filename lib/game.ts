@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { parseSchedule, type Departure, type ScheduleItem, type ScheduleKind } from "./schedule";
+import { parseSchedule, sortSchedule, type Departure, type Removal, type ScheduleItem, type ScheduleKind } from "./schedule";
 import { getStore, type Player } from "./store";
 
 /**
@@ -57,6 +57,8 @@ export type Game = {
   schedule?: ScheduleItem[];
   /** Players expected at the start of the schedule. */
   plannedStart?: number;
+  /** When the host last set that number: anyone removed before then is assumed to be left out of it. */
+  plannedStartAt?: string;
 };
 
 /** Games saved before the cast existed only had a banished list. */
@@ -185,6 +187,29 @@ export function departures(game: Game): Departure[] {
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
+/**
+ * Players taken out of the game without a murder or banishment since the schedule started:
+ * removed from the cast (and not added back), or marked not playing while still in the cast.
+ * The starting number already leaves out anyone who went before the first scheduled event,
+ * or before the host last set that number.
+ */
+export function removals(game: Game, notPlaying: string[] = [], now = new Date().toISOString()): Removal[] {
+  const first = sortSchedule(game.schedule ?? [])[0]?.date;
+  const from = game.plannedStartAt ?? (first ? `${first}T00:00:00.000Z` : undefined);
+  if (!from) return [];
+  const inCast = new Set(game.cast.map((c) => c.playerId));
+  const byId = new Map<string, Removal>();
+  for (const e of game.events) {
+    if (e.kind !== "left" || !e.playerId || inCast.has(e.playerId) || e.at < from) continue;
+    byId.set(e.playerId, { playerId: e.playerId, name: e.text.replace(/ was removed from the game\.$/, ""), at: e.at });
+  }
+  const hidden = new Set(notPlaying);
+  for (const c of game.cast) {
+    if (c.status === "in" && hidden.has(c.playerId)) byId.set(c.playerId, { playerId: c.playerId, name: c.name, at: now });
+  }
+  return [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+
 /* ---------------- Schedule ---------------- */
 
 const KINDS: ScheduleKind[] = ["murder", "banishment", "end"];
@@ -197,7 +222,9 @@ export const importSchedule = (gameId: string, text: string) =>
     const { items, plannedStart } = parseSchedule(text, g.createdAt.slice(0, 10));
     if (!items.length) throw new GameError("Couldn't find any dates with Murder, Banishment or End Game in that text.");
     g.schedule = items.map((it) => ({ ...it, id: newId() }));
-    g.plannedStart = plannedStart ?? g.plannedStart ?? (g.cast.length || undefined);
+    const start = plannedStart ?? g.plannedStart ?? (g.cast.length || undefined);
+    if (start !== g.plannedStart) g.plannedStartAt = new Date().toISOString();
+    g.plannedStart = start;
   });
 
 export const clearSchedule = (gameId: string) =>
@@ -209,6 +236,7 @@ export const setPlannedStart = (gameId: string, n: number) =>
   update(gameId, (g) => {
     if (!Number.isInteger(n) || n < 1 || n > 500) throw new GameError("Enter a number of players.");
     g.plannedStart = n;
+    g.plannedStartAt = new Date().toISOString();
   });
 
 export const addScheduleItem = (gameId: string, date: string, kind: ScheduleKind) =>
