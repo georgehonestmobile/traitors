@@ -219,6 +219,10 @@ export function MeetingPanel(p: Props) {
           Slack voting closed: <b>{p.counts.advanceVotes}</b> in advance and <b>{p.slackVotes}</b> on Slack in the meeting
           {p.counts.office ? <>, plus <b>{p.counts.office}</b> in the office on paper</> : null}. Run the face-to-face script below
           {p.counts.office ? ". As each office paper is revealed, enter it in the Players list (a second person can do this on their own screen)." : "."}
+          <div className="hint" style={{ marginTop: 6 }}>
+            Someone gave you their vote another way (e.g. a DM)? Pick it next to their name in the Players list before you start
+            the script. If the script has started, reset the reveal first.
+          </div>
         </div>
       )}
     </section>

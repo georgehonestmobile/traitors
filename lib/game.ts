@@ -375,6 +375,11 @@ export async function banish(gameId: string, player: Player, round?: { id: strin
       g.cast.push(m);
     }
     if (m.status === "banished" && m.outRoundId === round?.id) return;
+    // Already banished by hand (e.g. the host recorded it before the reveal caught up): link it to the round.
+    if (round && m.status === "banished" && !m.outRoundId) {
+      m.outRoundId = round.id;
+      return;
+    }
     markOut(g, m, "banished", round);
   });
 }

@@ -73,7 +73,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   const slackVoted = new Set(votes.filter((v) => v.via !== "paper").map((v) => v.voterId));
   /** Who can have a paper vote entered: in the script's order once it has started, else the office (or anyone who hasn't voted). */
   const canPaper = (pid: string) =>
-    !!m?.requestedAt && !m.virtual && !slackVoted.has(pid) && (reveal?.paperIds ? reveal.paperIds.includes(pid) : !reveal && (officeIds.includes(pid) || pid in paper || status === "closed"));
+    !!m?.requestedAt && !slackVoted.has(pid) && (reveal?.paperIds ? reveal.paperIds.includes(pid) : !reveal && ((!m.virtual && officeIds.includes(pid)) || pid in paper || status === "closed"));
   const paperLocked = !!reveal && paperSettled(reveal);
   // A tied face-to-face meeting: office re-voters' paper tiebreak votes, entered here too.
   const rv = reveal?.revote;
