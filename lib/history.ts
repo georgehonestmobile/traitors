@@ -52,10 +52,13 @@ export type HistoryRound = {
   tieNote?: string;
 };
 
+/** "removed": taken out of the game (no longer in the cast) or marked not playing. */
+export type RowStatus = "in" | "murdered" | "banished" | "removed";
+
 export type VoteHistory = {
   rounds: HistoryRound[];
-  /** `murdered`: murdered (always Faithful, since Traitors can't be murdered), for the host's "hide" toggle. */
-  rows: { id: string; name: string; murdered: boolean; cells: HistoryCell[] }[];
+  /** `status`: still in, or how they left, for the host's "hide" toggles. Only Faithful can be murdered. */
+  rows: { id: string; name: string; status: RowStatus; cells: HistoryCell[] }[];
   /** Targets with more than one vote in a round get a colour, the same one all the way through. */
   colours: Record<string, number>;
   /** Everyone who appears, for the host's correction form. */
@@ -66,7 +69,7 @@ export type VoteHistory = {
 const and = (items: string[]) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-export async function voteHistory(game: Game): Promise<VoteHistory> {
+export async function voteHistory(game: Game, notPlaying: string[] = []): Promise<VoteHistory> {
   const store = getStore();
   const fixes = await getCorrections(game.id);
   const all = (await store.listRounds(500)).filter((r) => r.gameId === game.id && !r.test && !r.cancelledAt);
@@ -162,10 +165,17 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
     });
   }
 
+  const hidden = new Set(notPlaying);
+  const rowStatus = (id: string): RowStatus => {
+    const c = cast.get(id);
+    if (game.cast.length && !c) return "removed";
+    if (hidden.has(id) && (!c || c.status === "in")) return "removed";
+    return c?.status ?? "in";
+  };
   const rows = [...names.entries()]
     .filter(([id]) => columns.some((col) => col.get(id)?.kind !== "absent"))
     .sort((a, b) => a[1].localeCompare(b[1]))
-    .map(([id, n]) => ({ id, name: n, murdered: cast.get(id)?.status === "murdered", cells: columns.map((col) => col.get(id)!) }));
+    .map(([id, n]) => ({ id, name: n, status: rowStatus(id), cells: columns.map((col) => col.get(id)!) }));
 
   const corrections = revealed.flatMap(({ round }, i) =>
     Object.entries(fixes[round.id] ?? {}).map(([voterId, targetId]) => ({

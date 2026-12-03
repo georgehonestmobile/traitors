@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { getCurrentGame } from "@/lib/game";
-import { voteHistory, type HistoryCell } from "@/lib/history";
+import { getCurrentGame, getNotPlaying } from "@/lib/game";
+import { voteHistory, type HistoryCell, type RowStatus } from "@/lib/history";
 import { PrintButton } from "@/components/PrintButton";
 import { HistoryCorrections } from "@/components/HistoryCorrections";
 
@@ -29,14 +29,26 @@ function Cell({ cell, colours }: { cell: HistoryCell; colours: Record<string, nu
  * Who voted for whom, laid out for sharing with every player. Only what has already been revealed
  * appears (see lib/history.ts).
  */
+/** The host can leave out players who have left, by how they left (their rows only: votes for them still show). */
+const HIDEABLE: { status: Exclude<RowStatus, "in">; label: string }[] = [
+  { status: "murdered", label: "Hide murdered" },
+  { status: "banished", label: "Hide banished" },
+  { status: "removed", label: "Hide removed" },
+];
+
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ hide?: string }> }) {
   await requireAdmin();
   const game = await getCurrentGame();
-  const { rounds, rows: allRows, colours, people, corrections } = await voteHistory(game);
-  // The host can leave out murdered Faithful (their rows only: votes for them still show).
-  const hideMurdered = (await searchParams).hide === "murdered";
-  const murderedCount = allRows.filter((r) => r.murdered).length;
-  const rows = hideMurdered ? allRows.filter((r) => !r.murdered) : allRows;
+  const { rounds, rows: allRows, colours, people, corrections } = await voteHistory(game, await getNotPlaying([]));
+  const hide = new Set(((await searchParams).hide ?? "").split(",").filter((h) => HIDEABLE.some((x) => x.status === h)));
+  const rows = allRows.filter((r) => !hide.has(r.status));
+  const toggleHref = (status: string) => {
+    const next = new Set(hide);
+    if (next.has(status)) next.delete(status);
+    else next.add(status);
+    const list = HIDEABLE.map((x) => x.status).filter((x) => next.has(x));
+    return list.length ? `/history?hide=${list.join(",")}` : "/history";
+  };
   const first = rounds[0]?.at;
   const last = rounds[rounds.length - 1]?.at;
 
@@ -45,17 +57,17 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       <div className="vh-controls">
         <Link href="/" className="vh-back">← Back</Link>
         <PrintButton />
-        {(murderedCount > 0 || hideMurdered) && (
-          <Link
-            href={hideMurdered ? "/history" : "/history?hide=murdered"}
-            className={`vh-toggle${hideMurdered ? " on" : ""}`}
-            role="switch"
-            aria-checked={hideMurdered}
-          >
-            <span className="vh-toggle-track" aria-hidden="true"><span /></span>
-            Hide murdered Faithful{murderedCount ? ` (${murderedCount})` : ""}
-          </Link>
-        )}
+        {HIDEABLE.map(({ status, label }) => {
+          const count = allRows.filter((r) => r.status === status).length;
+          const on = hide.has(status);
+          if (!count && !on) return null;
+          return (
+            <Link key={status} href={toggleHref(status)} className={`vh-toggle${on ? " on" : ""}`} role="switch" aria-checked={on}>
+              <span className="vh-toggle-track" aria-hidden="true"><span /></span>
+              {label} ({count})
+            </Link>
+          );
+        })}
         <span className="vh-hint">Only revealed rounds and public information are shown. Safe to share with everyone.</span>
         <HistoryCorrections
           rounds={rounds.map((r, i) => ({ id: r.id, label: `Round ${i + 1} · ${day(r.at)}` }))}
