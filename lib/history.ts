@@ -52,8 +52,11 @@ export type HistoryRound = {
   tieNote?: string;
 };
 
-/** "removed": taken out of the game (no longer in the cast) or marked not playing. */
-export type RowStatus = "in" | "murdered" | "banished" | "removed";
+/**
+ * "removed": taken out of the game (no longer in the cast) or marked not playing.
+ * Banished Traitors are kept apart from banished Faithful (their role was revealed when they went).
+ */
+export type RowStatus = "in" | "murdered" | "banished" | "banished-traitor" | "removed";
 
 export type VoteHistory = {
   rounds: HistoryRound[];
@@ -170,6 +173,7 @@ export async function voteHistory(game: Game, notPlaying: string[] = []): Promis
     const c = cast.get(id);
     if (game.cast.length && !c) return "removed";
     if (hidden.has(id) && (!c || c.status === "in")) return "removed";
+    if (c?.status === "banished" && c.role === "traitor") return "banished-traitor";
     return c?.status ?? "in";
   };
   const rows = [...names.entries()]

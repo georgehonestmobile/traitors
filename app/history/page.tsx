@@ -30,9 +30,10 @@ function Cell({ cell, colours }: { cell: HistoryCell; colours: Record<string, nu
  * appears (see lib/history.ts).
  */
 /** The host can leave out players who have left, by how they left (their rows only: votes for them still show). */
-const HIDEABLE: { status: Exclude<RowStatus, "in">; label: string }[] = [
+const HIDEABLE: { status: Exclude<RowStatus, "in" | "banished-traitor">; label: string }[] = [
   { status: "murdered", label: "Hide murdered" },
-  { status: "banished", label: "Hide banished" },
+  // Banished Traitors always stay.
+  { status: "banished", label: "Hide banished Faithful" },
   { status: "removed", label: "Hide removed" },
 ];
 
