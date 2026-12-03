@@ -432,6 +432,12 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 .vh-page { min-height: 100vh; background: #f5f2ea; color: #1f2b26; padding: 24px 16px 48px; }
 .vh-controls { max-width: 1200px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .vh-hint { font-size: 13px; color: #5d6b64; }
+.vh-toggle { display: inline-flex; align-items: center; gap: 8px; color: #213a33; font-weight: 600; font-size: 14px; text-decoration: none; padding: 6px 4px; }
+.vh-toggle-track { width: 34px; height: 20px; border-radius: 999px; background: #c9c4b6; position: relative; transition: background 0.15s; flex: none; }
+.vh-toggle-track span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.vh-toggle.on .vh-toggle-track { background: #213a33; }
+.vh-toggle.on .vh-toggle-track span { transform: translateX(14px); }
+.vh-toggle:focus-visible { outline: 2px solid #213a33; outline-offset: 2px; border-radius: 6px; }
 .vh-back { color: #213a33; font-weight: 600; text-decoration: none; padding: 6px 4px; }
 .vh-back:hover { text-decoration: underline; }
 .vh-fix { flex-basis: 100%; }

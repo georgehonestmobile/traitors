@@ -54,7 +54,8 @@ export type HistoryRound = {
 
 export type VoteHistory = {
   rounds: HistoryRound[];
-  rows: { id: string; name: string; cells: HistoryCell[] }[];
+  /** `murdered`: murdered (always Faithful, since Traitors can't be murdered), for the host's "hide" toggle. */
+  rows: { id: string; name: string; murdered: boolean; cells: HistoryCell[] }[];
   /** Targets with more than one vote in a round get a colour, the same one all the way through. */
   colours: Record<string, number>;
   /** Everyone who appears, for the host's correction form. */
@@ -164,7 +165,7 @@ export async function voteHistory(game: Game): Promise<VoteHistory> {
   const rows = [...names.entries()]
     .filter(([id]) => columns.some((col) => col.get(id)?.kind !== "absent"))
     .sort((a, b) => a[1].localeCompare(b[1]))
-    .map(([id, n]) => ({ id, name: n, cells: columns.map((col) => col.get(id)!) }));
+    .map(([id, n]) => ({ id, name: n, murdered: cast.get(id)?.status === "murdered", cells: columns.map((col) => col.get(id)!) }));
 
   const corrections = revealed.flatMap(({ round }, i) =>
     Object.entries(fixes[round.id] ?? {}).map(([voterId, targetId]) => ({

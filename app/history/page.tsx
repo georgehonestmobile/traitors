@@ -29,10 +29,14 @@ function Cell({ cell, colours }: { cell: HistoryCell; colours: Record<string, nu
  * Who voted for whom, laid out for sharing with every player. Only what has already been revealed
  * appears (see lib/history.ts).
  */
-export default async function HistoryPage() {
+export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ hide?: string }> }) {
   await requireAdmin();
   const game = await getCurrentGame();
-  const { rounds, rows, colours, people, corrections } = await voteHistory(game);
+  const { rounds, rows: allRows, colours, people, corrections } = await voteHistory(game);
+  // The host can leave out murdered Faithful (their rows only: votes for them still show).
+  const hideMurdered = (await searchParams).hide === "murdered";
+  const murderedCount = allRows.filter((r) => r.murdered).length;
+  const rows = hideMurdered ? allRows.filter((r) => !r.murdered) : allRows;
   const first = rounds[0]?.at;
   const last = rounds[rounds.length - 1]?.at;
 
@@ -41,6 +45,17 @@ export default async function HistoryPage() {
       <div className="vh-controls">
         <Link href="/" className="vh-back">← Back</Link>
         <PrintButton />
+        {(murderedCount > 0 || hideMurdered) && (
+          <Link
+            href={hideMurdered ? "/history" : "/history?hide=murdered"}
+            className={`vh-toggle${hideMurdered ? " on" : ""}`}
+            role="switch"
+            aria-checked={hideMurdered}
+          >
+            <span className="vh-toggle-track" aria-hidden="true"><span /></span>
+            Hide murdered Faithful{murderedCount ? ` (${murderedCount})` : ""}
+          </Link>
+        )}
         <span className="vh-hint">Only revealed rounds and public information are shown. Safe to share with everyone.</span>
         <HistoryCorrections
           rounds={rounds.map((r, i) => ({ id: r.id, label: `Round ${i + 1} · ${day(r.at)}` }))}
