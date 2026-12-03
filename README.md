@@ -45,6 +45,8 @@ When you call a vote, choose a format:
 
 **All-virtual meetings:** if nobody will be in the office, choose **💻 Everyone dials in** under *Where* when you call the vote (or on the round page, any time before you request votes). Players are then only asked **✅ I'll be there** or **❌ I can't make it**, everyone at the meeting gets a Slack ballot, and there are no paper votes. Switching on the round page reschedules RSVPs that haven't gone out yet and updates ones already sent where it can; any office/dialling-in answers already given just count as "coming" (and come back if you switch the office back on).
 
+**Advance votes for someone else:** if someone can't make the meeting and can't vote in Slack (e.g. Slack isn't working for them), pick their vote in the Vote column before you request votes. They're marked as **❌ Can't come** and the vote counts as an advance vote (read out by the host in the script). Choose *Not coming, no vote* to just mark them as not coming, or *Clear this vote* to take an entered vote away. Votes they cast themselves can't be changed.
+
 **Offline votes:** if someone gives you their vote another way (e.g. a DM), pick it next to their name in the Players list once voting has closed and before you start the script (reset the reveal first if it has started). It counts like any other vote. If you'd already banished someone by hand, finishing the reveal links that banishment to the round instead of recording it twice.
 
 **💬 Remote (Slack)**: players vote in Slack over a window you set. Afterwards, run the reveal in a Slack channel to announce the results (or face to face).

@@ -66,6 +66,8 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   const isAdvance = (at: string) => Date.parse(at) < requestedAt;
   const advanceVotes = votes.filter((v) => isAdvance(v.at)).length;
   const paperVotes = votes.filter((v) => v.via === "paper");
+  // Advance votes the host entered for someone who couldn't vote in Slack.
+  const hostVotes: Record<string, string> = Object.fromEntries(votes.filter((v) => v.via === "host").map((v) => [v.voterId, v.targetId]));
   const officeIds = round.players.filter((pl) => inOffice(m, rsvps[pl.id])).map((pl) => pl.id);
   // Office paper votes, entered here as each paper is revealed (by whoever is helping the host).
   const paper = m?.requestedAt ? await getPaperVotes(id) : {};
@@ -182,6 +184,8 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
                         ) : (
                           <PaperVoteSelect roundId={round.id} voterId={p.id} targetId={p.id in paper ? paper[p.id].targetId : undefined} players={playerOptions} />
                         )
+                      ) : m && !m.requestedAt && status === "open" && !round.test && (!at || hostVotes[p.id] !== undefined) ? (
+                        <PaperVoteSelect kind="advance" roundId={round.id} voterId={p.id} targetId={hostVotes[p.id]} players={playerOptions} />
                       ) : at ? <span className="okc">✓ Voted <span className="muted">{(m || remoteRsvp) && isAdvance(at) ? "in advance" : formatDateTime(at).split(", ").pop()}</span></span>
                         : <span className="muted">{status === "open" ? "Waiting…" : status === "scheduled" ? "—" : "Didn't vote"}</span>}
                       {canRevote(p.id) && (

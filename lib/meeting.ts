@@ -224,6 +224,34 @@ export async function enterPaperVote(roundId: string, voterId: string, targetId:
   if (targetId) await store.castVote(roundId, { voterId, targetId, at: new Date().toISOString(), via: "paper" });
 }
 
+/**
+ * Someone can't make the meeting and couldn't vote in Slack (e.g. Slack wasn't working for them): the host
+ * marks them as not coming and enters their advance vote, until votes are requested. `targetId` null
+ * takes the host's entry away (they stay as not coming). A vote they cast themselves can't be changed here.
+ */
+export async function enterAdvanceVote(roundId: string, voterId: string, targetId: string | null) {
+  const store = getStore();
+  const round = await load(roundId);
+  const m = round.meeting!;
+  if (m.requestedAt) throw new RoundError("Votes have already been requested.");
+  if (roundStatus(round) !== "open") throw new RoundError("Advance votes can only be entered while voting is open.");
+  const voter = round.players.find((p) => p.id === voterId);
+  if (!voter) throw new RoundError("That player isn't in this round.");
+  if (targetId && !round.players.some((p) => p.id === targetId)) throw new RoundError("That player isn't in this round.");
+  const existing = (await store.getVotes(roundId)).find((v) => v.voterId === voterId);
+  if (existing && existing.via !== "host") throw new RoundError(`${voter.name} has already voted.`);
+
+  const current = (await getRsvps(roundId))[voterId];
+  const at = new Date().toISOString();
+  await store.setField(rsvpKey(roundId), voterId, {
+    answer: "no",
+    at: current?.answer === "no" ? current.at : at,
+    byHost: true,
+  } satisfies Rsvp);
+  if (existing) await store.deleteVote(roundId, voterId);
+  if (targetId) await store.castVote(roundId, { voterId, targetId, at, via: "host" });
+}
+
 export async function getPaperVotes(roundId: string) {
   return getStore().getFields<PaperEntry>(paperKey(roundId));
 }

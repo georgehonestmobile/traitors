@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
-import { askHowJoining, enterPaperVote, finishMeetingVote, requestVotes, setAttendance, setVirtual } from "@/lib/meeting";
+import { askHowJoining, enterAdvanceVote, enterPaperVote, finishMeetingVote, requestVotes, setAttendance, setVirtual } from "@/lib/meeting";
 import { RoundError } from "@/lib/rounds";
 
 /**
@@ -9,6 +9,7 @@ import { RoundError } from "@/lib/rounds";
  *   ask-join                        DM attendees who haven't said whether they're in the office or dialling in
  *   attendance { playerId, join }   the host sets how someone is joining ("office" | "dial-in")
  *   paper { voterId, targetId }     an office paper vote (targetId null: blank or spoilt)
+ *   advance { voterId, targetId }   mark someone as not coming and enter their advance vote (targetId null: clear it)
  *   virtual { virtual }             true: everyone dials in (no office); false: office or dialling in
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +28,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await setVirtual(id, body.virtual === true);
     } else if (body.action === "paper") {
       await enterPaperVote(id, String(body.voterId ?? ""), body.targetId ? String(body.targetId) : null);
+    } else if (body.action === "advance") {
+      await enterAdvanceVote(id, String(body.voterId ?? ""), body.targetId ? String(body.targetId) : null);
     } else return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     return NextResponse.json({ ok: true });
   } catch (e) {

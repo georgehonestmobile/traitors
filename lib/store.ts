@@ -102,8 +102,11 @@ export type Vote = {
   voterId: string;
   targetId: string;
   at: string;
-  /** Meeting banishments: a paper vote from the office, entered by the host. */
-  via?: "paper";
+  /**
+   * Meeting banishments. "paper": a paper vote from the office, entered by the host.
+   * "host": an advance vote the host entered for someone who couldn't vote in Slack (counts like any Slack vote).
+   */
+  via?: "paper" | "host";
 };
 
 export interface Store {
