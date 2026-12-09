@@ -29,6 +29,7 @@ export const AL_POT = 3;
 export type EndgamePlayer = { id: string; name: string; photo?: string };
 
 export type Stage =
+  | "holding" // a holding page, before anything else: the screen can go up while people arrive
   | "lobby" // the squares are up, nothing asked yet
   | "deciding" // end-or-banish ballots are out
   | "revealing" // stepping through the squares
@@ -178,7 +179,7 @@ export async function startEndgame(input: { players: EndgamePlayer[]; controller
     players: input.players,
     everyone: input.players,
     round: 1,
-    stage: "lobby",
+    stage: "holding",
     step: 1,
     order: shuffle(input.players.map((p) => p.id)),
     revealed: 0,
@@ -365,6 +366,10 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
   const n = eg.players.length;
 
   switch (eg.stage) {
+    case "holding":
+      eg.stage = "lobby";
+      break;
+
     case "lobby":
       eg.stage = "deciding";
       eg.decisions = undefined;

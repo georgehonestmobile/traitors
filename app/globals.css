@@ -735,3 +735,33 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 }
 .eg-full-btn:hover { transform: scale(1.05); }
 .eg-stage.idle .eg-full-btn { opacity: 0.55; }
+
+/* Holding page, before the finalists are shown. */
+.eg-holding {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; text-align: center; gap: 0;
+  animation: eg-rise 2200ms ease-out both;
+}
+.eg-holding-kicker {
+  display: flex; align-items: center; gap: 14px; font-family: var(--eg-sans); letter-spacing: 0.32em; text-transform: uppercase;
+  color: var(--eg-lime-600); font-size: clamp(12px, 1.9vh, 22px);
+}
+.eg-holding .eg-wordmark { height: clamp(22px, 3.6vh, 42px); }
+.eg-holding-title {
+  margin: 0.25em 0 0; font-family: var(--eg-serif); font-weight: 400; line-height: 1; letter-spacing: -0.02em;
+  font-size: clamp(64px, 16vh, 220px); color: var(--eg-lime-300);
+  text-shadow: 0 0 40px rgba(173,245,180,0.35), 0 0 120px rgba(104,147,108,0.35);
+  animation: eg-holding-glow 4.5s ease-in-out infinite;
+}
+@keyframes eg-holding-glow { 50% { text-shadow: 0 0 60px rgba(173,245,180,0.6), 0 0 180px rgba(104,147,108,0.55); } }
+.eg-holding-sub { margin-top: 0.5em; color: var(--eg-off-white); font-family: var(--eg-sans); font-size: clamp(18px, 3vh, 36px); opacity: 0.85; }
+.eg-holding-line {
+  position: relative; overflow: hidden; width: clamp(160px, 22vw, 340px); height: 2px; margin: 3.2vh 0 2.4vh; border-radius: 2px;
+  background: rgba(173,245,180,0.15);
+}
+.eg-holding-line::after {
+  content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--eg-lime-600), transparent);
+  animation: eg-holding-scan 2.4s ease-in-out infinite;
+}
+@keyframes eg-holding-scan { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.eg-holding-count { color: var(--eg-kelp-300); font-family: var(--eg-sans); letter-spacing: 0.24em; text-transform: uppercase; font-size: clamp(11px, 1.6vh, 18px); }
+@media (prefers-reduced-motion: reduce) { .eg-holding-title, .eg-holding-line::after { animation: none; } }

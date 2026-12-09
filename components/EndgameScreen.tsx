@@ -295,6 +295,21 @@ export function EndgameScreen({ id }: { id: string }) {
       <canvas ref={fogRef} className="eg-fog" aria-hidden="true" />
       <div className="eg-vignette" aria-hidden="true" />
 
+      {view?.stage === "holding" ? (
+        <div className="eg-holding">
+          <div className="eg-holding-kicker">
+            <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
+            <span className="eg-kicker-sep" aria-hidden="true" />
+            <span>The Traitors</span>
+            {view.test && <span className="eg-test">Test</span>}
+          </div>
+          <h1 className="eg-holding-title">The end game</h1>
+          <div className="eg-holding-sub">Starting soon</div>
+          <div className="eg-holding-line" aria-hidden="true" />
+          <div className="eg-holding-count">{view.total} finalists · one last decision</div>
+        </div>
+      ) : (
+        <>
       <header className="eg-head">
         <div className="eg-kicker">
           <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
@@ -337,6 +352,8 @@ export function EndgameScreen({ id }: { id: string }) {
           );
         })}
       </main>
+        </>
+      )}
 
       <canvas ref={smokeRef} className="eg-smoke" aria-hidden="true" />
       {word && (

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 type Person = { id: string; name: string };
 
 const STAGE: Record<string, string> = {
+  holding: "Holding page: waiting to show the finalists",
   lobby: "Ready: the players are on screen",
   deciding: "Players are deciding: end or banish",
   revealing: "Revealing the squares",

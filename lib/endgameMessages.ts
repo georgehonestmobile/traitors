@@ -259,6 +259,10 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
   }
 
   switch (eg.stage) {
+    case "holding":
+      blocks.push(section(`The screen is showing the holding page. When everyone's ready, show the ${eg.players.length} finalists.`));
+      actions.push(nextBtn("▶ Show the finalists"));
+      break;
     case "lobby":
       blocks.push(section(`The screen is showing the ${eg.players.length} players. When you're ready, send everyone the end-game vote.`));
       actions.push(nextBtn("▶ Send the end-game vote"));
