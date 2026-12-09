@@ -16,7 +16,7 @@ import { GameHeader } from "@/components/GameHeader";
 import { NotPlayingPanel } from "@/components/NotPlayingPanel";
 import { SchedulePanel } from "@/components/SchedulePanel";
 import { EndgamePanel } from "@/components/EndgamePanel";
-import { currentEndgame, getEndgame } from "@/lib/endgame";
+import { currentEndgame, getEndgame, isFinished, needsEnding } from "@/lib/endgame";
 import { StatusPill } from "@/components/StatusPill";
 import { Timeline } from "@/components/Timeline";
 import { TodoPanel } from "@/components/TodoPanel";
@@ -171,7 +171,7 @@ export default async function Home() {
         <div className="side">
           {game.status === "active" && !slackError && (
             <EndgamePanel
-              current={eg && !eg.cancelledAt && eg.gameId === game.id ? { id: eg.id, stage: eg.stage, round: eg.round, players: eg.players.length, controller: everyone.find((p) => p.id === eg.controllerId)?.name ?? "The host", test: !!eg.test } : null}
+              current={eg && !eg.cancelledAt && eg.gameId === game.id ? { id: eg.id, stage: eg.stage, round: eg.round, players: eg.players.length, controller: everyone.find((p) => p.id === eg.controllerId)?.name ?? "The host", test: !!eg.test, finished: isFinished(eg), needsEnding: needsEnding(eg) } : null}
               candidates={game.cast.filter((c) => c.status === "in" && !notPlaying.has(c.playerId)).map((c) => ({ id: c.playerId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))}
               controllers={controllers.map((p) => ({ id: p.id, name: p.name }))}
               defaultController={controllers[0]?.id}

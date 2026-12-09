@@ -90,6 +90,9 @@ A presentation screen for the finale, run entirely from Slack so nobody needs to
 4. Once everyone has voted, each press of Next reveals the next square: it's highlighted, smoke fills the screen (green for end, red for banish), and the square stays tinted. If someone hasn't voted, the controller can press **Continue without them** and their square shows "No vote".
 5. If every square is green, the game is over. If anyone chose to banish, Next sends everyone a banishment ballot (pick a name, confirm, or go back; you can't vote for yourself). A tie gets one re-vote between the tied players, then a random draw. The banishment is recorded in the cast as usual; the screen doesn't show who went.
 6. Next starts the following round with the squares shuffled into a new order.
+7. When the game is about to end (everyone chose to end, or only one player is left), the controller picks the ending instead of Next:
+   - **🎉 Happy ending**: the finale plays (the mascot arrives by steam train and celebrates).
+   - **😈 Sad ending** (only Traitors left): the finale plays, then **TRIPLE YOUR ANNUAL LEAVE!** pops up in starbursts. Next sends the players left a **steal or split** ballot for 3 days of annual leave, revealed square by square the same way (red smoke for steal, green for split). If everyone splits, they share it equally; if some steal, the stealers share it and the splitters get nothing; if everyone steals, nobody gets anything. Anyone who didn't vote gets nothing. A last Next shows what each player won.
 
 **🧪 Test run** is ticked to start with: every finalist's ballot comes to the controller instead (each marked "voting as …"), so you can rehearse the whole thing alone. Nobody else is messaged, banishments aren't recorded, and the screen shows a "Test" badge. Untick it to start the real end game.
 

@@ -8,7 +8,8 @@ import { listPlayers } from "@/lib/slack";
  * Body: { action }
  *   start { playerIds, controllerId, test? }   start it: the controller gets the controls in a Slack DM.
  *                                       A test sends every ballot to the controller and changes nothing in the game.
- *   next { id, force? }                 the controller's "Next", from the admin page as a backup
+ *   next { id, force?, ending? }        the controller's "Next", from the admin page as a backup
+ *                                       (ending: "happy" or "sad", when the game is about to end)
  *   cancel { id }                       stop it
  */
 export async function POST(req: Request) {
@@ -29,7 +30,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, id: eg.id });
     }
     if (body.action === "next") {
-      const eg = await next(String(body.id ?? ""), { force: body.force === true });
+      const ending = body.ending === "happy" || body.ending === "sad" ? body.ending : undefined;
+      const eg = await next(String(body.id ?? ""), { force: body.force === true, ending });
       return NextResponse.json({ ok: true, stage: eg.stage, step: eg.step });
     }
     if (body.action === "cancel") {

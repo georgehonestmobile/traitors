@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Choice, ScreenView } from "@/lib/endgame";
+import type { Choice, ScreenView, SplitChoice } from "@/lib/endgame";
+import { AnnualLeaveStars } from "./AnnualLeaveStars";
 import { FinaleScene } from "./FinaleScene";
 import { SmokeLayer } from "./Smoke";
 
@@ -10,16 +11,27 @@ import { SmokeLayer } from "./Smoke";
  * plays the reveal (one square at a time, with smoke) as the host moves it on.
  */
 
-type Decision = Choice | "none";
+type Decision = Choice | SplitChoice | "none";
 
-/** Smoke colours from the Honest palette: lime for end, deep brand reds (with dark smoke) for banish. */
+/** Smoke colours from the Honest palette: lime for end (and split), deep brand reds (with dark smoke) for banish (and steal). */
+const LIME_SMOKE = ["#ADF5B4", "#8AC490", "#68936C", "#CEF9D2", "#233124"];
+const RED_SMOKE = ["#B91C1C", "#7F1D1D", "#991B1B", "#D23C3C", "#2A0B0B", "#B91C1C"];
 const SMOKE: Record<Decision, string[]> = {
-  end: ["#ADF5B4", "#8AC490", "#68936C", "#CEF9D2", "#233124"],
-  banish: ["#B91C1C", "#7F1D1D", "#991B1B", "#D23C3C", "#2A0B0B", "#B91C1C"],
+  end: LIME_SMOKE,
+  split: LIME_SMOKE,
+  banish: RED_SMOKE,
+  steal: RED_SMOKE,
   none: ["#767F7C", "#485451", "#A3A9A8"],
 };
+const STAMP: Record<Decision, string> = { end: "End", banish: "Banish", split: "Split", steal: "Steal", none: "No vote" };
+/** Square colours: steal looks like banish, split like end. */
+const LOOK: Record<Decision, string> = { end: "end", split: "end split", banish: "banish", steal: "banish steal", none: "none" };
 const FINALE_SMOKE = ["#ADF5B4", "#CEF9D2", "#68936C", "#1A2925", "#8AC490"];
-const WORD: Record<Decision, string> = { end: "End the game", banish: "Banish", none: "No vote" };
+const WORD: Record<Decision, string> = { end: "End the game", banish: "Banish", split: "Split", steal: "Steal", none: "No vote" };
+const LOOK_WORD: Record<Decision, string> = { end: "end", split: "end", banish: "banish", steal: "banish", none: "none" };
+const days = (n: number) => `${Number(n.toFixed(2))} day${n === 1 ? "" : "s"}`;
+const and = (items: string[]) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 // Each reveal: the square is spotlit, smoke builds, then the choice shows (about 4s before it's revealed).
 const SUSPENSE_MS = 1800;
 const PEAK_MS = 2200;
@@ -58,7 +70,7 @@ export function EndgameScreen({ id }: { id: string }) {
   const squares = useRef<Record<string, HTMLDivElement | null>>({});
   const queue = useRef<{ id: string; decision: Decision }[]>([]);
   const busy = useRef(false);
-  const seen = useRef<{ round: number; ids: Set<string> } | null>(null);
+  const seen = useRef<{ key: string; ids: Set<string> } | null>(null);
   const finalePlayed = useRef(false);
 
   // Smoke layers.
@@ -109,7 +121,7 @@ export function EndgameScreen({ id }: { id: string }) {
       smoke.current?.burst(x, y, SMOKE[item.decision], { duration: 2000, count: item.decision === "none" ? 140 : 340 });
       setTimeout(() => {
         setShown((s) => ({ ...s, [item.id]: item.decision }));
-        setWord({ text: WORD[item.decision], kind: item.decision });
+        setWord({ text: WORD[item.decision], kind: LOOK_WORD[item.decision] as Decision });
       }, PEAK_MS);
       setTimeout(() => {
         setWord(null);
@@ -125,13 +137,15 @@ export function EndgameScreen({ id }: { id: string }) {
     (v: ScreenView) => {
       setView(v);
       const first = !seen.current;
-      if (first || seen.current!.round !== v.round) {
-        // First load (or a new round): show what's already revealed without replaying it.
+      const roundKey = `${v.round}-${v.phase}`;
+      if (v.stage !== "ended") setFinale(false);
+      if (first || seen.current!.key !== roundKey) {
+        // First load (or a new round, or steal or split): show what's already revealed without replaying it.
         const now: Record<string, Decision> = {};
         if (first) for (const s of v.squares) if (s.decision) now[s.id] = s.decision;
         setShown(now);
         queue.current = [];
-        seen.current = { round: v.round, ids: new Set(Object.keys(now)) };
+        seen.current = { key: roundKey, ids: new Set(Object.keys(now)) };
         if (first && v.stage === "ended") {
           finalePlayed.current = true;
           setFinale(true);
@@ -140,7 +154,7 @@ export function EndgameScreen({ id }: { id: string }) {
       for (const s of v.squares) {
         if (s.decision && !seen.current!.ids.has(s.id)) {
           seen.current!.ids.add(s.id);
-          if (v.stage === "revealing") queue.current.push({ id: s.id, decision: s.decision });
+          if (v.stage === "revealing" || v.stage === "stealReveal") queue.current.push({ id: s.id, decision: s.decision });
           else setShown((x) => ({ ...x, [s.id]: s.decision! }));
         }
       }
@@ -239,6 +253,23 @@ export function EndgameScreen({ id }: { id: string }) {
       case "ended":
         caption = "The game is over";
         break;
+      case "stealing":
+        caption = "Steal… or split?";
+        sub = `${days(view.pot)} of annual leave · ${view.votedCount < view.total ? counted : "Everyone has decided"}`;
+        break;
+      case "stealReveal":
+      case "paid":
+        caption = "Steal… or split?";
+        sub = `${days(view.pot)} of annual leave`;
+        if (view.split && (view.stage === "paid" || (allShown && !focus))) {
+          const r = view.split;
+          if (r.allStole) [caption, sub] = ["Everyone stole", "Nobody wins any annual leave"];
+          else if (!r.winners.length) [caption, sub] = ["Nobody wins", "No annual leave this time"];
+          else if (r.stealers === 1) [caption, sub] = [`${r.winners[0]} steals it all`, `${days(r.each)} of annual leave`];
+          else if (r.stealers) [caption, sub] = [`${and(r.winners)} stole`, `${days(r.each)} of annual leave each`];
+          else [caption, sub] = ["Everyone split", `${days(r.each)} of annual leave each`];
+        }
+        break;
     }
   }
 
@@ -251,33 +282,39 @@ export function EndgameScreen({ id }: { id: string }) {
         <div className="eg-kicker">
           <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
           <span className="eg-kicker-sep" aria-hidden="true" />
-          <span>The end game{view && view.stage !== "ended" ? ` · Round ${view.round}` : ""}</span>
+          <span>{view?.phase === "steal" ? "Steal or split" : `The end game${view && view.stage !== "ended" ? ` · Round ${view.round}` : ""}`}</span>
           {view?.test && <span className="eg-test">Test</span>}
         </div>
         <h1 className="eg-caption" key={`c-${caption}`}>{caption || " "}</h1>
         <div className="eg-sub" key={`s-${sub}`}>{sub || " "}</div>
       </header>
 
-      <main className="eg-grid" style={{ "--cols": cols, "--rows": rows } as React.CSSProperties} key={view?.round}>
+      <main className="eg-grid" style={{ "--cols": cols, "--rows": rows } as React.CSSProperties} key={`${view?.round}-${view?.phase}`}>
         {Array.from({ length: slots }, (_, i) => {
           const s = sq[i];
           if (!s) return <div key={`empty-${i}`} className="eg-square empty" />;
           const d = shown[s.id];
-          const voting = view?.stage === "deciding" || view?.stage === "banishing";
+          const voting = view?.stage === "deciding" || view?.stage === "banishing" || view?.stage === "stealing";
           return (
             <div
               key={s.id}
               ref={(el) => {
                 squares.current[s.id] = el;
               }}
-              className={`eg-square${d ? ` ${d}` : ""}${focus === s.id ? " focus" : ""}${voting && s.voted ? " voted" : ""}`}
+              className={`eg-square${d ? ` ${LOOK[d]}` : ""}${s.days ? " winner" : ""}${focus === s.id ? " focus" : ""}${voting && s.voted ? " voted" : ""}`}
               style={{ animationDelay: `${i * 90}ms` }}
             >
               {s.photo ? <img src={s.photo} alt="" className="eg-photo" /> : <div className="eg-initials">{initials(s.name)}</div>}
               <div className="eg-tint" />
               <span className="eg-num">{i + 1}</span>
               {voting && s.voted && <span className="eg-seal" title="Voted">✓</span>}
-              {d && <span className="eg-stamp">{d === "end" ? "End" : d === "banish" ? "Banish" : "No vote"}</span>}
+              {d && <span className="eg-stamp">{STAMP[d]}</span>}
+              {s.days !== undefined && (
+                <span className={`eg-days${s.days ? "" : " zero"}`} style={{ animationDelay: `${600 + i * 250}ms` }}>
+                  {s.days ? `+${days(s.days)}` : "0 days"}
+                  <small>annual leave</small>
+                </span>
+              )}
               <div className="eg-name">{s.name}</div>
             </div>
           );
@@ -307,6 +344,18 @@ export function EndgameScreen({ id }: { id: string }) {
             <div className="eg-finale-title">The game is over</div>
             <div className="eg-finale-kicker">The end game</div>
           </div>
+          {view?.ending === "sad" && <AnnualLeaveStars />}
+        </div>
+      )}
+      {view?.stage === "paid" && view.split && view.split.winners.length > 0 && (
+        <div className="eg-confetti eg-paid-confetti" aria-hidden="true">
+          {CONFETTI.map((c, i) => (
+            <i
+              key={i}
+              className={c.wide ? "wide" : ""}
+              style={{ left: `${c.left}%`, background: c.color, animationDelay: `${(1.5 + Number(c.delay)).toFixed(2)}s`, animationDuration: `${c.duration}s` }}
+            />
+          ))}
         </div>
       )}
 

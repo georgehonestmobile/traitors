@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import * as endgame from "@/lib/endgame";
-import { EG_BACK, EG_FORCE, EG_LOCK, EG_NEXT, isPick, refFromBlockId } from "@/lib/endgameMessages";
+import { EG_BACK, EG_FORCE, EG_LOCK, isNext, isPick, refFromBlockId } from "@/lib/endgameMessages";
 import { recordRsvp, type RsvpChoice } from "@/lib/meeting";
 import { castVote } from "@/lib/rounds";
 import { castRevote } from "@/lib/revote";
@@ -54,14 +54,18 @@ export async function POST(req: Request) {
         : action.action_id === EG_LOCK ? await endgame.lockIn(ref, userId, value)
         : await endgame.back(ref, userId);
       if (payload.response_url) await respond(payload.response_url, message);
-    } else if (action.action_id === EG_NEXT || action.action_id === EG_FORCE) {
-      // The host moving the end game on. Answer Slack straight away; sending ballots can take a moment.
-      const [id, step] = String(action.value ?? "").split(":");
+    } else if (isNext(action.action_id) || action.action_id === EG_FORCE) {
+      // The host moving the end game on (or choosing the ending). Answer Slack straight away; sending ballots can take a moment.
+      const [id, step, ending] = String(action.value ?? "").split(":");
       const eg = id ? await endgame.getEndgame(id) : null;
       if (!eg || eg.controllerId !== userId) continue;
       after(async () => {
         try {
-          await endgame.next(id, { step: Number(step), force: action.action_id === EG_FORCE });
+          await endgame.next(id, {
+            step: Number(step),
+            force: action.action_id === EG_FORCE,
+            ...(ending === "happy" || ending === "sad" ? { ending } : {}),
+          });
         } catch (e) {
           console.error(e);
           const fresh = await endgame.getEndgame(id);

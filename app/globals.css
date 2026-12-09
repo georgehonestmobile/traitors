@@ -675,3 +675,54 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 .eg-test-toggle { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .eg-test-toggle input { margin-top: 3px; accent-color: var(--gold); }
 .eg-test-toggle strong { color: var(--text); }
+
+/* ---------- Sad ending: TRIPLE YOUR ANNUAL LEAVE! (cheesy on purpose) ---------- */
+.al-stars {
+  --al-start: 10s;
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; display: grid; place-items: center;
+  background: radial-gradient(ellipse at center, rgba(10,16,15,0.35), rgba(10,16,15,0.8));
+  animation: al-dim 900ms ease-out var(--al-start) both;
+}
+.al-stars svg { width: 100%; height: 100%; }
+@keyframes al-dim { from { opacity: 0; } to { opacity: 1; } }
+.al-rays { fill: #FFE14D; opacity: 0.16; transform-box: view-box; transform-origin: 0 0; animation: al-spin 24s linear infinite; }
+@keyframes al-spin { to { transform: rotate(360deg); } }
+.al-star {
+  transform-box: fill-box; transform-origin: center;
+  filter: drop-shadow(0 14px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 40px rgba(255,225,77,0.35));
+  animation:
+    al-pop 800ms cubic-bezier(.2,1.7,.4,1) calc(var(--al-start) + var(--d)) both,
+    al-wobble 1.7s ease-in-out calc(var(--al-start) + var(--d) + 800ms) infinite;
+}
+@keyframes al-pop {
+  from { transform: scale(0) rotate(-220deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: scale(1) rotate(var(--rot)); opacity: 1; }
+}
+@keyframes al-wobble {
+  0%, 100% { transform: scale(1) rotate(var(--rot)); }
+  50% { transform: scale(1.07) rotate(calc(var(--rot) + 5deg)); }
+}
+.al-text { font-family: Impact, "Arial Black", "Helvetica Neue", sans-serif; font-weight: 900; letter-spacing: 0.02em; }
+.al-sparkle {
+  transform-box: fill-box; transform-origin: center; opacity: 0;
+  animation: al-twinkle 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--al-start) + 1.4s);
+}
+@keyframes al-twinkle { 0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 50% { transform: scale(1) rotate(90deg); opacity: 1; } }
+
+/* ---------- Steal or split ---------- */
+.eg-days {
+  position: absolute; left: 50%; top: 12%; transform: translateX(-50%); z-index: 2; display: grid; justify-items: center;
+  padding: 0.25em 0.8em 0.3em; border-radius: 999px; white-space: nowrap; font-family: var(--eg-sans);
+  font-size: clamp(16px, 3vh, 36px); line-height: 1.05; background: var(--eg-lime-600); color: var(--eg-kelp-600);
+  box-shadow: 0 0 40px rgba(173,245,180,0.6); animation: eg-pop 700ms cubic-bezier(.2,1.6,.4,1) both;
+}
+.eg-days small { font-size: 0.42em; letter-spacing: 0.18em; text-transform: uppercase; }
+.eg-days.zero { background: rgba(10,16,15,0.7); color: var(--eg-kelp-300); box-shadow: none; border: 1px solid rgba(242,244,246,0.2); }
+.eg-square.winner { animation: eg-winner 1.8s ease-in-out infinite; }
+@keyframes eg-winner { 50% { box-shadow: 0 0 0 3px var(--eg-lime-300), 0 0 120px rgba(173,245,180,0.7), 0 18px 50px rgba(0,0,0,0.6); } }
+.eg-paid-confetti { z-index: 6; }
+@media (prefers-reduced-motion: reduce) {
+  .al-stars, .al-stars * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}

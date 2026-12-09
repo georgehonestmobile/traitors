@@ -11,7 +11,10 @@ const STAGE: Record<string, string> = {
   revealing: "Revealing the squares",
   banishing: "Banishment vote",
   banished: "Someone has been banished",
-  ended: "Finished: the game is over",
+  ended: "The game is over",
+  stealing: "Sad ending: players are choosing steal or split",
+  stealReveal: "Revealing steal or split",
+  paid: "Finished: the annual leave is shared out",
 };
 
 async function endgameAction(body: Record<string, unknown>) {
@@ -31,7 +34,7 @@ export function EndgamePanel({
   controllers,
   defaultController,
 }: {
-  current: { id: string; stage: string; round: number; players: number; controller: string; test?: boolean } | null;
+  current: { id: string; stage: string; round: number; players: number; controller: string; test?: boolean; finished: boolean; needsEnding: boolean } | null;
   /** Players still in the game, ticked to start with. */
   candidates: Person[];
   /** Who can run it (not playing): the host first. */
@@ -64,7 +67,7 @@ export function EndgamePanel({
   return (
     <section className="panel" id="endgame">
       <h2 className="panel-title">🔥 The end game</h2>
-      {current && current.stage !== "ended" ? (
+      {current && !current.finished ? (
         <>
           <p className="panel-sub">
             {current.test && <strong>🧪 Test run. </strong>}
@@ -74,9 +77,25 @@ export function EndgamePanel({
           {error && <div className="error">{error}</div>}
           <div className="actions">
             <a className="btn primary small" href={`/endgame/${current.id}`} target="_blank" rel="noreferrer">🖥️ Open the screen</a>
-            <button type="button" className="btn ghost small" disabled={busy} onClick={() => run({ action: "next", id: current.id })}>
-              Next ▶ (backup)
-            </button>
+            {current.needsEnding ? (
+              <>
+                <button type="button" className="btn ghost small" disabled={busy} onClick={() => run({ action: "next", id: current.id, ending: "happy" })}>
+                  🎉 Happy ending (backup)
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  disabled={busy}
+                  onClick={() => run({ action: "next", id: current.id, ending: "sad" }, "Sad ending? After the finale, the players left play steal or split for annual leave.")}
+                >
+                  😈 Sad ending (backup)
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => run({ action: "next", id: current.id })}>
+                Next ▶ (backup)
+              </button>
+            )}
             <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => run({ action: "cancel", id: current.id }, "Stop the end game? Open ballots will close.")}>
               {current.test ? "Stop the test" : "Stop"}
             </button>
@@ -88,7 +107,7 @@ export function EndgamePanel({
             Put the screen on a monitor and run everything from Slack. Each round, the players choose to end the game or banish again, and
             the squares are revealed one by one. If anyone wants to banish, everyone votes, then the next round starts with the squares
             shuffled.
-            {current?.stage === "ended" && (
+            {current?.finished && (
               <>
                 {" "}
                 <a href={`/endgame/${current.id}`} target="_blank" rel="noreferrer">Open the last end game</a>.
