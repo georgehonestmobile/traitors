@@ -152,7 +152,7 @@ export function EndgamePanel({
               onClick={() =>
                 run(
                   { action: "start", playerIds: picked, controllerId: controller, test },
-                  test ? undefined : `Start the real end game? All ${picked.length} finalists will get a ballot in Slack now, and banishments count.`,
+                  test ? undefined : `Start the real end game? The screen opens on the holding page and nobody is messaged yet. The ${picked.length} finalists get their ballots when you send the vote from Slack, and banishments count.`,
                 )
               }
             >
