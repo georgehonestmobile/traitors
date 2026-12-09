@@ -5,12 +5,25 @@ import { HONEST_ICON, HONEST_WORDMARK } from "./honestMarks";
  * "honest" across the bottom), with white gloves and shoes. Drawn as an SVG so it can be animated in CSS:
  * it jumps, its arms wave and its legs kick (classes in globals.css under "The mascot").
  */
-export function Mascot({ className = "" }: { className?: string }) {
+export function Mascot({
+  className = "",
+  holding,
+  ...box
+}: {
+  className?: string;
+  /** Something held up in the right hand. */
+  holding?: "tea";
+  /** Position and size when drawn inside another SVG. */
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}) {
   const kelp = "#1A2925";
   const wmW = 176;
   const wmH = (wmW * 54.6797) / 238.378;
   return (
-    <svg className={`mascot ${className}`} viewBox="0 0 400 540" role="img" aria-label="The Honest Mobile mascot celebrating">
+    <svg {...box} className={`mascot ${className}`} viewBox="0 0 400 540" overflow="visible" role="img" aria-label="The Honest Mobile mascot celebrating">
       <defs>
         <linearGradient id="mascot-body" x1="0" y1="0" x2="1" y2="0.3">
           <stop offset="0" stopColor="#BDF7C3" />
@@ -43,6 +56,7 @@ export function Mascot({ className = "" }: { className?: string }) {
         </g>
         <g className="mascot-arm mascot-arm-right">
           <path d="M304 196 Q334 170 348 120" stroke="#8AC490" strokeWidth="16" strokeLinecap="round" fill="none" />
+          {holding === "tea" && <TeaBox x={352} y={36} />}
           <Glove x={350} y={104} />
         </g>
 
@@ -79,6 +93,38 @@ export function Mascot({ className = "" }: { className?: string }) {
         </g>
       </g>
     </svg>
+  );
+}
+
+/**
+ * A box of Yorkshire Tea, held aloft: a simple cartoon nod to the box (green dales either side of a red
+ * band, black label), centred on (x, y).
+ */
+function TeaBox({ x, y }: { x: number; y: number }) {
+  const w = 120;
+  const h = 84;
+  const d = 14; // depth, for the top and side faces
+  return (
+    // Drawn at 120 x 84, then scaled up about its bottom centre (where the glove holds it) so the label reads on a big screen.
+    <g transform={`translate(${x} ${y + h / 2}) scale(1.4) translate(${-w / 2} ${-h}) rotate(6 ${w / 2} ${h / 2})`}>
+      {/* top and side faces */}
+      <path d={`M0 0 L${d} ${-d} H${w + d} L${w} 0 Z`} fill="#9CC97A" stroke="#2B3A1E" strokeWidth="2" />
+      <path d={`M${w} 0 L${w + d} ${-d} V${h - d} L${w} ${h} Z`} fill="#6E9B50" stroke="#2B3A1E" strokeWidth="2" />
+      <path d={`M${w / 2 - 20 + d * 0.5} ${-d / 2} H${w / 2 + 20 + d * 0.5}`} stroke="#E2231A" strokeWidth={d - 4} />
+      {/* front: dales, red band, label */}
+      <rect width={w} height={h} fill="#8CC26B" stroke="#2B3A1E" strokeWidth="2" />
+      <path d={`M0 ${h * 0.45} Q${w * 0.2} ${h * 0.3} ${w * 0.4} ${h * 0.42} T${w} ${h * 0.36} V${h} H0 Z`} fill="#6FA552" />
+      <path d={`M0 ${h * 0.72} H${w}`} stroke="#9A8F7A" strokeWidth="5" strokeDasharray="7 3" />
+      <rect x={w / 2 - 20} width="40" height={h} fill="#E2231A" />
+      <rect x="6" y="14" width={w - 12} height="24" fill="#111" stroke="#fff" strokeWidth="1.5" />
+      <text x={w / 2} y="32" textAnchor="middle" fill="#fff" fontFamily="Arial Black, Impact, sans-serif" fontWeight="900" fontSize="16" letterSpacing="0.5">
+        YORKSHIRE
+      </text>
+      <rect x={w / 2 - 18} y="37" width="36" height="20" fill="#111" stroke="#fff" strokeWidth="1.5" />
+      <text x={w / 2} y="53" textAnchor="middle" fill="#fff" fontFamily="Arial Black, Impact, sans-serif" fontWeight="900" fontSize="15">
+        TEA
+      </text>
+    </g>
   );
 }
 

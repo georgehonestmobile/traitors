@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Choice, ScreenView } from "@/lib/endgame";
-import { Mascot } from "./Mascot";
+import { FinaleScene } from "./FinaleScene";
 import { SmokeLayer } from "./Smoke";
 
 /**
@@ -297,16 +297,16 @@ export function EndgameScreen({ id }: { id: string }) {
               <i
                 key={i}
                 className={c.wide ? "wide" : ""}
-                style={{ left: `${c.left}%`, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.duration}s` }}
+                style={{ left: `${c.left}%`, background: c.color, animationDelay: `${(5.5 + Number(c.delay)).toFixed(2)}s`, animationDuration: `${c.duration}s` }}
               />
             ))}
           </div>
-          <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
-          <div className="eg-finale-title">The game is over</div>
-          <div className="eg-mascot-stage">
-            <Mascot />
+          <FinaleScene />
+          <div className="eg-finale-head">
+            <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
+            <div className="eg-finale-title">The game is over</div>
+            <div className="eg-finale-kicker">The end game</div>
           </div>
-          <div className="eg-finale-kicker">The end game</div>
         </div>
       )}
 

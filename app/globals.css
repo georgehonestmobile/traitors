@@ -583,7 +583,7 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); filter: blur(6px); }
 }
 .eg-finale {
-  position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; text-align: center;
+  position: absolute; inset: 0; z-index: 7; display: grid; place-content: start center; justify-items: center; text-align: center;
   background: radial-gradient(ellipse at center, rgba(10,16,15,0.82), rgba(10,16,15,0.97)); backdrop-filter: blur(8px);
   animation: eg-rise 2200ms ease-out both;
 }
@@ -592,19 +592,15 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
   font-family: var(--eg-serif); font-size: clamp(56px, 14vh, 190px); line-height: 1.05; margin-top: 0.2em; letter-spacing: -0.02em;
   color: var(--eg-lime-600); filter: drop-shadow(0 0 40px rgba(173,245,180,0.4));
 }
-/* The mascot, celebrating in the finale: bounces in, then jumps with its arms waving. */
-.eg-finale .eg-finale-title { font-size: clamp(48px, 10.5vh, 150px); }
-.eg-mascot-stage { height: clamp(200px, 40vh, 460px); aspect-ratio: 400 / 540; margin-top: 4vh; animation: mascot-enter 1100ms 700ms cubic-bezier(.2,1.4,.4,1) both; }
-.mascot { width: 100%; height: 100%; overflow: visible; }
+/* The mascot (components/Mascot.tsx). --mascot-delay: when it starts jumping; --mascot-arms-delay: waving. */
 .mascot * { transform-box: view-box; }
-.mascot-jump { animation: mascot-jump 900ms 1800ms ease-in-out infinite; transform-origin: 200px 470px; }
-.mascot-shadow { animation: mascot-shadow 900ms 1800ms ease-in-out infinite; transform-origin: 200px 522px; }
-.mascot-body { animation: mascot-rock 1800ms 1800ms ease-in-out infinite; transform-origin: 200px 330px; }
-.mascot-arm-left { animation: mascot-wave-left 450ms 1800ms ease-in-out infinite alternate; transform-origin: 96px 196px; }
-.mascot-arm-right { animation: mascot-wave-right 450ms 1800ms ease-in-out infinite alternate; transform-origin: 304px 196px; }
-.mascot-leg-left { animation: mascot-kick-left 900ms 1800ms ease-in-out infinite; transform-origin: 168px 330px; }
-.mascot-leg-right { animation: mascot-kick-right 900ms 1800ms ease-in-out infinite; transform-origin: 232px 330px; }
-@keyframes mascot-enter { 0% { opacity: 0; transform: translateY(60vh) rotate(-12deg); } 100% { opacity: 1; transform: none; } }
+.mascot-jump { animation: mascot-jump 900ms var(--mascot-delay, 1800ms) ease-in-out infinite; transform-origin: 200px 470px; }
+.mascot-shadow { animation: mascot-shadow 900ms var(--mascot-delay, 1800ms) ease-in-out infinite; transform-origin: 200px 522px; }
+.mascot-body { animation: mascot-rock 1800ms var(--mascot-delay, 1800ms) ease-in-out infinite; transform-origin: 200px 330px; }
+.mascot-arm-left { animation: mascot-wave-left 450ms var(--mascot-arms-delay, 1800ms) ease-in-out infinite alternate; transform-origin: 96px 196px; }
+.mascot-arm-right { animation: mascot-wave-right 450ms var(--mascot-arms-delay, 1800ms) ease-in-out infinite alternate; transform-origin: 304px 196px; }
+.mascot-leg-left { animation: mascot-kick-left 900ms var(--mascot-delay, 1800ms) ease-in-out infinite; transform-origin: 168px 330px; }
+.mascot-leg-right { animation: mascot-kick-right 900ms var(--mascot-delay, 1800ms) ease-in-out infinite; transform-origin: 232px 330px; }
 @keyframes mascot-jump {
   0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
   15% { transform: translateY(0) scale(1, 1); }
@@ -617,6 +613,42 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 @keyframes mascot-wave-right { from { transform: rotate(-14deg); } to { transform: rotate(22deg); } }
 @keyframes mascot-kick-left { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
 @keyframes mascot-kick-right { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+
+/* The finale scene (components/FinaleScene.tsx), timed from when the finale appears:
+   0.6s train pulls in (3.4s) · 4.7s mascot hops off (0.8s) · 5.6s train leaves · 5.7s mascot celebrates. */
+.eg-finale-head { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; margin-top: 6vh; }
+.eg-finale .eg-finale-title { font-size: clamp(48px, 10.5vh, 150px); }
+.finale-scene { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 66vh; overflow: hidden; }
+.finale-scene * { transform-box: view-box; }
+.finale-carriage-no { font-family: var(--eg-sans); font-size: 46px; fill: var(--eg-off-white); letter-spacing: 0.06em; }
+.finale-train {
+  animation: finale-train-in 3400ms 600ms cubic-bezier(.12,.55,.3,1) both, finale-train-out 3200ms 5600ms cubic-bezier(.6,0,.9,.6) forwards;
+}
+@keyframes finale-train-in { from { transform: translateX(1900px); } to { transform: translateX(0); } }
+@keyframes finale-train-out { from { transform: translateX(0); } to { transform: translateX(-2300px); } }
+.finale-wheel { transform-box: fill-box; transform-origin: center;
+  animation: finale-wheel-in 3400ms 600ms cubic-bezier(.12,.55,.3,1) both, finale-wheel-out 3200ms 5600ms cubic-bezier(.6,0,.9,.6) forwards; }
+@keyframes finale-wheel-in { from { transform: rotate(0); } to { transform: rotate(-1440deg); } }
+@keyframes finale-wheel-out { from { transform: rotate(-1440deg); } to { transform: rotate(-3200deg); } }
+.finale-steam circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: finale-steam 2.2s ease-out infinite; }
+@keyframes finale-steam {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  12% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(160px, -150px) scale(3); }
+}
+/* The mascot rides on carriage 6045 (shrunk onto the deck), then hops down to the front. */
+.finale-rider {
+  transform-origin: 0 0;
+  animation: finale-ride 3400ms 600ms cubic-bezier(.12,.55,.3,1) both, finale-hop 800ms 4700ms cubic-bezier(.3,0,.5,1) forwards;
+}
+@keyframes finale-ride { from { transform: translate(2073.8px, -67.2px) scale(0.7857); } to { transform: translate(173.8px, -67.2px) scale(0.7857); } }
+@keyframes finale-hop {
+  0% { transform: translate(173.8px, -67.2px) scale(0.7857); }
+  20% { transform: translate(178px, -54px) scale(0.8, 0.74); }
+  55% { transform: translate(90px, -210px) scale(0.9); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+.mascot-finale { --mascot-delay: 5700ms; --mascot-arms-delay: 600ms; }
 .eg-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .eg-confetti i { position: absolute; top: -4vh; width: 9px; height: 16px; border-radius: 2px; opacity: 0.9; animation: eg-confetti linear infinite both; }
 .eg-confetti i.wide { width: 14px; height: 8px; }
@@ -636,7 +668,7 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 .eg-test { padding: 0.15em 0.7em; border-radius: 999px; background: var(--eg-lime-600); color: var(--eg-kelp-600); letter-spacing: 0.2em; }
 @media (prefers-reduced-motion: reduce) {
   .eg-square, .eg-caption, .eg-sub, .eg-word, .eg-stamp, .eg-seal { animation-duration: 1ms !important; }
-  .mascot *, .eg-confetti i { animation: none !important; }
+  .mascot *, .eg-confetti i, .finale-scene * { animation: none !important; }
 }
 #endgame .chip input { position: absolute; opacity: 0; pointer-events: none; }
 #endgame .chip { position: relative; cursor: pointer; }
