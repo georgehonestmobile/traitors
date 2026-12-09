@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import * as endgame from "@/lib/endgame";
-import { EG_BACK, EG_FORCE, EG_LOCK, EG_NEXT, EG_PICK, refFromBlockId } from "@/lib/endgameMessages";
+import { EG_BACK, EG_FORCE, EG_LOCK, EG_NEXT, isPick, refFromBlockId } from "@/lib/endgameMessages";
 import { recordRsvp, type RsvpChoice } from "@/lib/meeting";
 import { castVote } from "@/lib/rounds";
 import { castRevote } from "@/lib/revote";
@@ -44,13 +44,13 @@ export async function POST(req: Request) {
       if (!roundId || !targetId) continue;
       const message = await castRevote(roundId, userId, targetId);
       if (payload.response_url) await respond(payload.response_url, message);
-    } else if (action.action_id === EG_PICK || action.action_id === EG_LOCK || action.action_id === EG_BACK) {
+    } else if (isPick(action.action_id) || action.action_id === EG_LOCK || action.action_id === EG_BACK) {
       // The end game: pick, then lock in (or go back).
       const ref = refFromBlockId(action.block_id ?? "");
       if (!ref) continue;
       const value: string = action.selected_option?.value ?? action.value ?? "";
       const message =
-        action.action_id === EG_PICK ? await endgame.pick(ref, userId, value)
+        isPick(action.action_id) ? await endgame.pick(ref, userId, value)
         : action.action_id === EG_LOCK ? await endgame.lockIn(ref, userId, value)
         : await endgame.back(ref, userId);
       if (payload.response_url) await respond(payload.response_url, message);

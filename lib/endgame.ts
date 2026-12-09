@@ -169,6 +169,7 @@ async function sendBallots(eg: Endgame) {
         b.ts = await slack.postMessage(b.channel, ballotFor(eg, p.id));
       } catch (e) {
         b.error = e instanceof Error ? e.message : String(e);
+        console.error(`End game ${eg.id}: couldn't send ${p.name}'s ballot:`, b.error);
       }
     }),
   );

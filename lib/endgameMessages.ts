@@ -4,7 +4,9 @@ import type { Choice, Endgame, EndgamePlayer, EndgameVote } from "./endgame";
 
 type Message = { text: string; blocks: unknown[] };
 
+/** Picking on a ballot. Slack needs every action_id in a block to differ, so buttons add a suffix ("eg_pick_end"). */
 export const EG_PICK = "eg_pick";
+export const isPick = (actionId: string) => actionId === EG_PICK || actionId.startsWith(`${EG_PICK}_`);
 export const EG_LOCK = "eg_lock";
 export const EG_BACK = "eg_back";
 export const EG_NEXT = "eg_next";
@@ -50,7 +52,7 @@ export function decisionBallot(eg: Endgame, as?: EndgamePlayer): Message {
       {
         type: "actions",
         block_id: egBlockId(eg, as),
-        elements: [button("🟢 End the game", EG_PICK, "end", "primary"), button("🔴 Banish again", EG_PICK, "banish", "danger")],
+        elements: [button("🟢 End the game", `${EG_PICK}_end`, "end", "primary"), button("🔴 Banish again", `${EG_PICK}_banish`, "banish", "danger")],
       },
       context("You'll be asked to confirm before your choice is locked in."),
     ],
@@ -168,6 +170,14 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
       deny: { type: "plain_text", text: "Wait" },
     },
   });
+
+  // Any ballot Slack wouldn't take.
+  const failed = eg.stage === "deciding" || eg.stage === "banishing" ? eg.players.filter((p) => eg.ballots[p.id]?.error) : [];
+  if (failed.length) {
+    blocks.push(
+      section(`⚠️ *Couldn't send a ballot to ${and(failed.map((p) => esc(p.name)))}.*\n${esc(eg.ballots[failed[0].id].error ?? "")}`),
+    );
+  }
 
   switch (eg.stage) {
     case "lobby":

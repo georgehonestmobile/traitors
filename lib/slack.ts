@@ -112,8 +112,20 @@ export async function openDm(userId: string): Promise<string> {
 
 type Message = { text: string; blocks: unknown[] };
 
+/**
+ * In demo mode nothing reaches Slack, so check the rule Slack rejects a message for that's easiest to break:
+ * every action_id in a block must be different.
+ */
+function checkBlocks(msg: Message) {
+  for (const b of (msg.blocks ?? []) as { elements?: { action_id?: string }[] }[]) {
+    const ids = (b.elements ?? []).map((e) => e.action_id).filter(Boolean);
+    if (new Set(ids).size !== ids.length) throw new Error(`invalid_blocks: duplicate action_id in a block (${ids.join(", ")})`);
+  }
+}
+
 export async function postMessage(channel: string, msg: Message): Promise<string> {
   if (isDemo()) {
+    checkBlocks(msg);
     console.log(`[demo] DM to ${channel}: ${msg.text}`);
     return `${Date.now() / 1000}`;
   }
@@ -144,6 +156,7 @@ export async function deleteScheduledMessage(channel: string, scheduledId: strin
 
 export async function updateMessage(channel: string, ts: string, msg: Message): Promise<void> {
   if (isDemo()) {
+    checkBlocks(msg);
     console.log(`[demo] Updated DM ${channel}/${ts}: ${msg.text}`);
     return;
   }
@@ -153,6 +166,7 @@ export async function updateMessage(channel: string, ts: string, msg: Message): 
 /** Replace the message a player interacted with, via the interaction's response_url. */
 export async function respond(responseUrl: string, msg: Message): Promise<void> {
   if (isDemo() && !responseUrl.startsWith("https://hooks.slack.com/")) {
+    checkBlocks(msg);
     console.log(`[demo] Response: ${msg.text}`);
     return;
   }
