@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Choice, ScreenView } from "@/lib/endgame";
+import { Mascot } from "./Mascot";
 import { SmokeLayer } from "./Smoke";
 
 /**
@@ -23,6 +24,15 @@ const WORD: Record<Decision, string> = { end: "End the game", banish: "Banish", 
 const SUSPENSE_MS = 1800;
 const PEAK_MS = 2200;
 const HOLD_MS = 3600;
+
+/** Confetti for the finale, in Honest colours. Fixed at load so it doesn't reshuffle on every render. */
+const CONFETTI = Array.from({ length: 70 }, (_, i) => ({
+  left: (i * 37.3) % 100,
+  delay: ((i * 0.53) % 4).toFixed(2),
+  duration: (3.2 + ((i * 0.71) % 2.6)).toFixed(2),
+  color: ["#ADF5B4", "#F2F4F6", "#C6CFFF", "#8AC490", "#DEFBE1"][i % 5],
+  wide: i % 3 === 0,
+}));
 
 const initials = (name: string) =>
   name
@@ -282,8 +292,20 @@ export function EndgameScreen({ id }: { id: string }) {
       )}
       {finale && (
         <div className="eg-finale">
+          <div className="eg-confetti" aria-hidden="true">
+            {CONFETTI.map((c, i) => (
+              <i
+                key={i}
+                className={c.wide ? "wide" : ""}
+                style={{ left: `${c.left}%`, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.duration}s` }}
+              />
+            ))}
+          </div>
           <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
           <div className="eg-finale-title">The game is over</div>
+          <div className="eg-mascot-stage">
+            <Mascot />
+          </div>
           <div className="eg-finale-kicker">The end game</div>
         </div>
       )}

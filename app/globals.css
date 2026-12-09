@@ -592,7 +592,40 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
   font-family: var(--eg-serif); font-size: clamp(56px, 14vh, 190px); line-height: 1.05; margin-top: 0.2em; letter-spacing: -0.02em;
   color: var(--eg-lime-600); filter: drop-shadow(0 0 40px rgba(173,245,180,0.4));
 }
-.eg-finale-kicker { margin-top: 1.2em; font-family: var(--eg-sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--eg-kelp-300); font-size: clamp(12px, 1.8vh, 20px); }
+/* The mascot, celebrating in the finale: bounces in, then jumps with its arms waving. */
+.eg-finale .eg-finale-title { font-size: clamp(48px, 10.5vh, 150px); }
+.eg-mascot-stage { height: clamp(200px, 40vh, 460px); aspect-ratio: 400 / 540; margin-top: 4vh; animation: mascot-enter 1100ms 700ms cubic-bezier(.2,1.4,.4,1) both; }
+.mascot { width: 100%; height: 100%; overflow: visible; }
+.mascot * { transform-box: view-box; }
+.mascot-jump { animation: mascot-jump 900ms 1800ms ease-in-out infinite; transform-origin: 200px 470px; }
+.mascot-shadow { animation: mascot-shadow 900ms 1800ms ease-in-out infinite; transform-origin: 200px 522px; }
+.mascot-body { animation: mascot-rock 1800ms 1800ms ease-in-out infinite; transform-origin: 200px 330px; }
+.mascot-arm-left { animation: mascot-wave-left 450ms 1800ms ease-in-out infinite alternate; transform-origin: 96px 196px; }
+.mascot-arm-right { animation: mascot-wave-right 450ms 1800ms ease-in-out infinite alternate; transform-origin: 304px 196px; }
+.mascot-leg-left { animation: mascot-kick-left 900ms 1800ms ease-in-out infinite; transform-origin: 168px 330px; }
+.mascot-leg-right { animation: mascot-kick-right 900ms 1800ms ease-in-out infinite; transform-origin: 232px 330px; }
+@keyframes mascot-enter { 0% { opacity: 0; transform: translateY(60vh) rotate(-12deg); } 100% { opacity: 1; transform: none; } }
+@keyframes mascot-jump {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
+  15% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-70px) scale(0.98, 1.04); }
+  85% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes mascot-shadow { 0%, 100% { transform: scale(1); opacity: 0.35; } 50% { transform: scale(0.6); opacity: 0.18; } }
+@keyframes mascot-rock { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes mascot-wave-left { from { transform: rotate(-22deg); } to { transform: rotate(14deg); } }
+@keyframes mascot-wave-right { from { transform: rotate(-14deg); } to { transform: rotate(22deg); } }
+@keyframes mascot-kick-left { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+@keyframes mascot-kick-right { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+.eg-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.eg-confetti i { position: absolute; top: -4vh; width: 9px; height: 16px; border-radius: 2px; opacity: 0.9; animation: eg-confetti linear infinite both; }
+.eg-confetti i.wide { width: 14px; height: 8px; }
+@keyframes eg-confetti {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(3vw, 55vh, 0) rotate(380deg); }
+  100% { transform: translate3d(-2vw, 110vh, 0) rotate(760deg); }
+}
+.eg-finale-kicker { margin-top: 0.6em; font-family: var(--eg-sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--eg-kelp-300); font-size: clamp(12px, 1.8vh, 20px); }
 .eg-foot {
   position: absolute; z-index: 8; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 16px; align-items: center;
   font-size: 12px; color: rgba(242,244,246,0.35); transition: opacity 600ms;
@@ -603,6 +636,7 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 .eg-test { padding: 0.15em 0.7em; border-radius: 999px; background: var(--eg-lime-600); color: var(--eg-kelp-600); letter-spacing: 0.2em; }
 @media (prefers-reduced-motion: reduce) {
   .eg-square, .eg-caption, .eg-sub, .eg-word, .eg-stamp, .eg-seal { animation-duration: 1ms !important; }
+  .mascot *, .eg-confetti i { animation: none !important; }
 }
 #endgame .chip input { position: absolute; opacity: 0; pointer-events: none; }
 #endgame .chip { position: relative; cursor: pointer; }
