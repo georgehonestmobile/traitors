@@ -726,3 +726,12 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 @media (prefers-reduced-motion: reduce) {
   .al-stars, .al-stars * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Full screen: a clear button until the screen is full screen. */
+.eg-full-btn {
+  position: absolute; z-index: 9; top: 16px; right: 16px; padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--eg-lime-600); color: var(--eg-kelp-600); font-family: var(--eg-sans); font-size: 15px;
+  box-shadow: 0 0 30px rgba(173,245,180,0.35); transition: opacity 600ms, transform 150ms;
+}
+.eg-full-btn:hover { transform: scale(1.05); }
+.eg-stage.idle .eg-full-btn { opacity: 0.55; }

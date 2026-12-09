@@ -205,16 +205,33 @@ export function EndgameScreen({ id }: { id: string }) {
     };
   }, [view?.stage, revealDone]);
 
+  // Full screen: the button, F, or a double-click anywhere. (Safari on iPad needs the webkit names.)
+  const [isFull, setIsFull] = useState(false);
   const fullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.();
+    const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.());
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else el.webkitRequestFullscreen?.();
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "f" || e.key === "F") fullscreen();
     };
+    const onChange = () => {
+      const d = document as Document & { webkitFullscreenElement?: Element };
+      setIsFull(!!(d.fullscreenElement || d.webkitFullscreenElement));
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("dblclick", fullscreen);
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("dblclick", fullscreen);
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
   }, []);
 
   const sq = view?.squares ?? [];
@@ -359,9 +376,14 @@ export function EndgameScreen({ id }: { id: string }) {
         </div>
       )}
 
+      {!isFull && (
+        <button type="button" className="eg-full-btn" onClick={fullscreen}>
+          ⛶ Full screen
+        </button>
+      )}
       <footer className="eg-foot">
         {error ? <span className="eg-error">⚠ {error}</span> : <span>Controlled from Slack</span>}
-        <button type="button" onClick={fullscreen}>⛶ Full screen (F)</button>
+        <button type="button" onClick={fullscreen}>{isFull ? "Exit full screen (F)" : "⛶ Full screen (F, or double-click)"}</button>
       </footer>
     </div>
   );
