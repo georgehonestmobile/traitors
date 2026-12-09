@@ -31,7 +31,7 @@ export function EndgamePanel({
   controllers,
   defaultController,
 }: {
-  current: { id: string; stage: string; round: number; players: number; controller: string } | null;
+  current: { id: string; stage: string; round: number; players: number; controller: string; test?: boolean } | null;
   /** Players still in the game, ticked to start with. */
   candidates: Person[];
   /** Who can run it (not playing): the host first. */
@@ -42,6 +42,8 @@ export function EndgamePanel({
   const [picked, setPicked] = useState<string[]>(candidates.map((p) => p.id));
   const [controller, setController] = useState(defaultController ?? controllers[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
+  // On to start with, so nobody gets a real ballot by accident.
+  const [test, setTest] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function run(body: Record<string, unknown>, confirmText?: string) {
@@ -65,6 +67,7 @@ export function EndgamePanel({
       {current && current.stage !== "ended" ? (
         <>
           <p className="panel-sub">
+            {current.test && <strong>🧪 Test run. </strong>}
             Round {current.round} · {current.players} players · {STAGE[current.stage] ?? current.stage}. {current.controller} runs it from the
             controls in their Slack DMs.
           </p>
@@ -75,7 +78,7 @@ export function EndgamePanel({
               Next ▶ (backup)
             </button>
             <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => run({ action: "cancel", id: current.id }, "Stop the end game? Open ballots will close.")}>
-              Stop
+              {current.test ? "Stop the test" : "Stop"}
             </button>
           </div>
         </>
@@ -114,14 +117,26 @@ export function EndgamePanel({
               ))}
             </select>
           </label>
+          <label className="eg-test-toggle">
+            <input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} />
+            <span>
+              <strong>🧪 Test run</strong>: every player&apos;s ballot comes to {controllers.find((p) => p.id === controller)?.name ?? "you"} instead, so you
+              can vote as each of them. Nobody else is messaged and nothing changes in the game.
+            </span>
+          </label>
           <div className="actions" style={{ marginTop: 12 }}>
             <button
               type="button"
-              className="btn primary small"
+              className={`btn small ${test ? "ghost" : "primary"}`}
               disabled={busy || picked.length < 2 || !controller}
-              onClick={() => run({ action: "start", playerIds: picked, controllerId: controller })}
+              onClick={() =>
+                run(
+                  { action: "start", playerIds: picked, controllerId: controller, test },
+                  test ? undefined : `Start the real end game? All ${picked.length} finalists will get a ballot in Slack now, and banishments count.`,
+                )
+              }
             >
-              Start the end game
+              {test ? "🧪 Start a test run" : "Start the end game for real"}
             </button>
           </div>
           <p className="hint">Opens the screen in a new tab, and sends the controls to {controllers.find((p) => p.id === controller)?.name ?? "them"} in Slack.</p>

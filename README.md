@@ -91,6 +91,8 @@ A presentation screen for the finale, run entirely from Slack so nobody needs to
 5. If every square is green, the game is over. If anyone chose to banish, Next sends everyone a banishment ballot (pick a name, confirm, or go back; you can't vote for yourself). A tie gets one re-vote between the tied players, then a random draw. The banishment is recorded in the cast as usual; the screen doesn't show who went.
 6. Next starts the following round with the squares shuffled into a new order.
 
+**🧪 Test run** is ticked to start with: every finalist's ballot comes to the controller instead (each marked "voting as …"), so you can rehearse the whole thing alone. Nobody else is messaged, banishments aren't recorded, and the screen shows a "Test" badge. Untick it to start the real end game.
+
 The screen needs the host to be signed in on that laptop, and it only ever receives decisions that have been revealed. The home page has a backup **Next** and a **Stop** button.
 
 ## Running a game

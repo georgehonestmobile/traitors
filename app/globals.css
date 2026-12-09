@@ -592,3 +592,7 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 #endgame .chip { position: relative; cursor: pointer; }
 .eg-head { transition: opacity 1200ms; }
 .eg-stage.finale .eg-head { opacity: 0; }
+.eg-test { display: inline-block; margin-right: 1em; padding: 0.1em 0.7em; border-radius: 999px; background: #e0a32e; color: #1a1408; letter-spacing: 0.25em; font-weight: 700; }
+.eg-test-toggle { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.eg-test-toggle input { margin-top: 3px; accent-color: var(--gold); }
+.eg-test-toggle strong { color: var(--text); }

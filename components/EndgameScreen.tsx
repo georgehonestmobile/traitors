@@ -236,6 +236,7 @@ export function EndgameScreen({ id }: { id: string }) {
 
       <header className="eg-head">
         <div className="eg-kicker">
+          {view?.test && <span className="eg-test">Test</span>}
           The end game{view && view.stage !== "ended" ? ` · Round ${view.round}` : ""}
         </div>
         <h1 className="eg-caption" key={`c-${caption}`}>{caption || " "}</h1>

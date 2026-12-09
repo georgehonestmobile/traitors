@@ -60,6 +60,8 @@ export type Endgame = {
   /** Earlier rounds, for the record. */
   history: { round: number; decisions: Record<string, Choice | "none">; banished?: BanishResult }[];
   cancelledAt?: string;
+  /** A test run: every ballot goes to the controller (who votes as each player), and nothing changes in the game. */
+  test?: boolean;
 };
 
 export type EndgameVote = { choice?: Choice; targetId?: string; at: string };
@@ -105,10 +107,10 @@ export const nameOf = (eg: Endgame, id: string) => eg.everyone.find((p) => p.id 
 
 /* ---------------- Starting and stopping ---------------- */
 
-export async function startEndgame(input: { players: EndgamePlayer[]; controllerId: string; baseUrl: string }) {
+export async function startEndgame(input: { players: EndgamePlayer[]; controllerId: string; baseUrl: string; test?: boolean }) {
   if (input.players.length < 2) throw new EndgameError("Choose at least two players.");
   if (!input.controllerId) throw new EndgameError("Choose who runs it from Slack.");
-  if (input.players.some((p) => p.id === input.controllerId)) {
+  if (!input.test && input.players.some((p) => p.id === input.controllerId)) {
     throw new EndgameError("The person running it can't also be one of the players.");
   }
   const existing = await currentEndgame();
@@ -131,6 +133,7 @@ export async function startEndgame(input: { players: EndgamePlayer[]; controller
     attempt: 1,
     ballots: {},
     history: [],
+    ...(input.test ? { test: true } : {}),
   };
   await save(eg);
   await getStore().setJSON(CURRENT, eg.id);
@@ -161,7 +164,8 @@ async function sendBallots(eg: Endgame) {
       const b: Endgame["ballots"][string] = {};
       eg.ballots[p.id] = b;
       try {
-        b.channel = await slack.openDm(p.id);
+        // A test sends every ballot to the controller.
+        b.channel = await slack.openDm(eg.test ? eg.controllerId : p.id);
         b.ts = await slack.postMessage(b.channel, ballotFor(eg, p.id));
       } catch (e) {
         b.error = e instanceof Error ? e.message : String(e);
@@ -172,10 +176,14 @@ async function sendBallots(eg: Endgame) {
 
 /** The ballot a player sees now (also used for "go back"). */
 export function ballotFor(eg: Endgame, voterId: string) {
-  if (eg.stage === "deciding") return msg.decisionBallot(eg);
+  const as = asFor(eg, voterId);
+  if (eg.stage === "deciding") return msg.decisionBallot(eg, as);
   const options = eg.players.filter((p) => p.id !== voterId && (!eg.tiedIds || eg.tiedIds.includes(p.id)));
-  return msg.banishBallot(eg, options);
+  return msg.banishBallot(eg, options, as);
 }
+
+/** In a test, who the controller is voting as (shown on the ballot). */
+const asFor = (eg: Endgame, voterId: string) => (eg.test ? eg.players.find((p) => p.id === voterId) : undefined);
 
 /** Replace any ballot that hasn't been used with a "closed" note. */
 async function closeBallots(eg: Endgame, closed: ReturnType<typeof msg.closedBallot>) {
@@ -198,55 +206,57 @@ export async function refreshControl(eg: Endgame) {
 
 /* ---------------- Voting (from Slack) ---------------- */
 
-type Ref = { id: string; kind: "d" | "b"; round: number; attempt: number };
+type Ref = { id: string; kind: "d" | "b"; round: number; attempt: number; as?: string };
 export function parseRef(ref: string): Ref | null {
-  const m = ref.match(/^([\w-]+):(d|b)(\d+)-(\d+)$/);
-  return m ? { id: m[1], kind: m[2] as "d" | "b", round: Number(m[3]), attempt: Number(m[4]) } : null;
+  const m = ref.match(/^([\w-]+):(d|b)(\d+)-(\d+)(?::(\w+))?$/);
+  return m ? { id: m[1], kind: m[2] as "d" | "b", round: Number(m[3]), attempt: Number(m[4]), ...(m[5] ? { as: m[5] } : {}) } : null;
 }
 
-async function openFor(ref: Ref, voterId: string) {
+/** The open end game for this ballot, and who is voting: in a test, the controller votes as the ballot's player. */
+async function openFor(ref: Ref, clickerId: string) {
   const eg = await getEndgame(ref.id);
   if (!eg || eg.cancelledAt) return { closed: msg.closedBallot() };
+  const voterId = eg.test ? (ref.as && clickerId === eg.controllerId ? ref.as : "") : clickerId;
   const stage = ref.kind === "d" ? "deciding" : "banishing";
   const current = eg.stage === stage && eg.round === ref.round && (ref.kind === "d" || eg.attempt === ref.attempt);
   if (!current) return { closed: msg.closedBallot() };
   if (!eg.players.some((p) => p.id === voterId)) return { closed: msg.notInEndgame() };
-  return { eg };
+  return { eg, voterId };
 }
 
 /** Step one: they picked. Show "are you sure?" (nothing is recorded yet). */
-export async function pick(refText: string, voterId: string, value: string) {
+export async function pick(refText: string, clickerId: string, value: string) {
   const ref = parseRef(refText);
   if (!ref) return msg.closedBallot();
-  const { eg, closed } = await openFor(ref, voterId);
+  const { eg, closed, voterId } = await openFor(ref, clickerId);
   if (!eg) return closed!;
   const already = (await getStore().getFields<EndgameVote>(voteKey(eg, ref.kind)))[voterId];
-  if (already) return msg.lockedIn(eg, already, nameOf);
+  if (already) return msg.lockedIn(eg, already, nameOf, asFor(eg, voterId));
   if (ref.kind === "d") {
     if (value !== "end" && value !== "banish") return ballotFor(eg, voterId);
-    return msg.confirmDecision(eg, value);
+    return msg.confirmDecision(eg, value, asFor(eg, voterId));
   }
   const target = eg.players.find((p) => p.id === value);
   if (!target || target.id === voterId || (eg.tiedIds && !eg.tiedIds.includes(target.id))) return ballotFor(eg, voterId);
-  return msg.confirmBanish(eg, target);
+  return msg.confirmBanish(eg, target, asFor(eg, voterId));
 }
 
 /** "Go back": the ballot again. */
-export async function back(refText: string, voterId: string) {
+export async function back(refText: string, clickerId: string) {
   const ref = parseRef(refText);
   if (!ref) return msg.closedBallot();
-  const { eg, closed } = await openFor(ref, voterId);
+  const { eg, closed, voterId } = await openFor(ref, clickerId);
   if (!eg) return closed!;
   const already = (await getStore().getFields<EndgameVote>(voteKey(eg, ref.kind)))[voterId];
-  if (already) return msg.lockedIn(eg, already, nameOf);
+  if (already) return msg.lockedIn(eg, already, nameOf, asFor(eg, voterId));
   return ballotFor(eg, voterId);
 }
 
 /** Step two: locked in. */
-export async function lockIn(refText: string, voterId: string, value: string) {
+export async function lockIn(refText: string, clickerId: string, value: string) {
   const ref = parseRef(refText);
   if (!ref) return msg.closedBallot();
-  const { eg, closed } = await openFor(ref, voterId);
+  const { eg, closed, voterId } = await openFor(ref, clickerId);
   if (!eg) return closed!;
   const vk = voteKey(eg, ref.kind);
   let vote: EndgameVote;
@@ -260,11 +270,11 @@ export async function lockIn(refText: string, voterId: string, value: string) {
   }
   if (!(await getStore().claim(`${vk}:lock:${voterId}`, 7 * 24 * 60 * 60))) {
     const already = (await getStore().getFields<EndgameVote>(vk))[voterId];
-    return already ? msg.lockedIn(eg, already, nameOf) : msg.closedBallot();
+    return already ? msg.lockedIn(eg, already, nameOf, asFor(eg, voterId)) : msg.closedBallot();
   }
   await getStore().setField(vk, voterId, vote);
   await refreshControl(eg);
-  return msg.lockedIn(eg, vote, nameOf);
+  return msg.lockedIn(eg, vote, nameOf, asFor(eg, voterId));
 }
 
 /* ---------------- The controller's "Next" ---------------- */
@@ -340,10 +350,10 @@ export async function next(id: string, opts: { step?: number; force?: boolean } 
       eg.result = { id: banishedId, votes: counts, ...(pool.length > 1 ? { drawnFrom: pool } : {}) };
       eg.stage = "banished";
       eg.history.push({ round: eg.round, decisions: eg.decisions ?? {}, banished: eg.result });
-      // Keep the game's cast in step.
+      // Keep the game's cast in step (not in a test).
       const p = eg.players.find((x) => x.id === banishedId)!;
-      await banish(eg.gameId, { id: p.id, name: p.name }).catch((e) => console.error(e));
-      await removeFromOpenRounds(eg.gameId, { id: p.id, name: p.name }, { how: "banished" }).catch((e) => console.error(e));
+      if (!eg.test) await banish(eg.gameId, { id: p.id, name: p.name }).catch((e) => console.error(e));
+      if (!eg.test) await removeFromOpenRounds(eg.gameId, { id: p.id, name: p.name }, { how: "banished" }).catch((e) => console.error(e));
       break;
     }
 
@@ -407,6 +417,7 @@ export async function screenView(id: string) {
     votedCount: Object.keys(votes).length,
     total: eg.players.length,
     cancelled: !!eg.cancelledAt,
+    test: !!eg.test,
     // Once every square is showing: does the game end here?
     verdict: allRevealed || eg.stage === "ended" ? (Object.values(eg.decisions ?? {}).some((d) => d === "banish") ? "banish" : "end") : undefined,
   };

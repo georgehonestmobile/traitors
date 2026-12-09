@@ -6,7 +6,8 @@ import { listPlayers } from "@/lib/slack";
 /**
  * The end game (admin only).
  * Body: { action }
- *   start { playerIds, controllerId }   start it: the controller gets the controls in a Slack DM
+ *   start { playerIds, controllerId, test? }   start it: the controller gets the controls in a Slack DM.
+ *                                       A test sends every ballot to the controller and changes nothing in the game.
  *   next { id, force? }                 the controller's "Next", from the admin page as a backup
  *   cancel { id }                       stop it
  */
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
       const h = req.headers;
       const host = h.get("x-forwarded-host") ?? h.get("host");
       const baseUrl = host ? `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}` : new URL(req.url).origin;
-      const eg = await startEndgame({ players, controllerId: String(body.controllerId ?? ""), baseUrl });
+      const eg = await startEndgame({ players, controllerId: String(body.controllerId ?? ""), baseUrl, test: body.test === true });
       return NextResponse.json({ ok: true, id: eg.id });
     }
     if (body.action === "next") {
