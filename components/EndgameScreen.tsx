@@ -11,14 +11,17 @@ import { SmokeLayer } from "./Smoke";
 
 type Decision = Choice | "none";
 
+/** Smoke colours from the Honest palette: lime for end, deep brand reds (with dark smoke) for banish. */
 const SMOKE: Record<Decision, string[]> = {
-  end: ["#1fae5b", "#39d98a", "#0d6e3a", "#6ff0b0"],
-  banish: ["#c0121f", "#ff3b47", "#7d0a12", "#ff7a6b"],
-  none: ["#55585e", "#8b8f96", "#33363b"],
+  end: ["#ADF5B4", "#8AC490", "#68936C", "#CEF9D2", "#233124"],
+  banish: ["#B91C1C", "#7F1D1D", "#991B1B", "#D23C3C", "#2A0B0B", "#B91C1C"],
+  none: ["#767F7C", "#485451", "#A3A9A8"],
 };
+const FINALE_SMOKE = ["#ADF5B4", "#CEF9D2", "#68936C", "#1A2925", "#8AC490"];
 const WORD: Record<Decision, string> = { end: "End the game", banish: "Banish", none: "No vote" };
-const SUSPENSE_MS = 1300;
-const PEAK_MS = 1700;
+// Each reveal: the square is spotlit, smoke builds, then the choice shows (about 4s before it's revealed).
+const SUSPENSE_MS = 1800;
+const PEAK_MS = 2200;
 const HOLD_MS = 3600;
 
 const initials = (name: string) =>
@@ -53,7 +56,7 @@ export function EndgameScreen({ id }: { id: string }) {
     if (!smokeRef.current || !fogRef.current) return;
     smoke.current = new SmokeLayer(smokeRef.current);
     const fog = new SmokeLayer(fogRef.current);
-    fog.fog("#9aa0a6");
+    fog.fog("#A3A9A8");
     const onResize = () => {
       smoke.current?.resize();
       fog.resize();
@@ -93,7 +96,7 @@ export function EndgameScreen({ id }: { id: string }) {
       const r = el?.getBoundingClientRect();
       const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
       const y = r ? r.top + r.height / 2 : window.innerHeight / 2;
-      smoke.current?.burst(x, y, SMOKE[item.decision], { duration: 1500, count: item.decision === "none" ? 120 : 280 });
+      smoke.current?.burst(x, y, SMOKE[item.decision], { duration: 2000, count: item.decision === "none" ? 140 : 340 });
       setTimeout(() => {
         setShown((s) => ({ ...s, [item.id]: item.decision }));
         setWord({ text: WORD[item.decision], kind: item.decision });
@@ -164,7 +167,7 @@ export function EndgameScreen({ id }: { id: string }) {
     if (view?.stage !== "ended" || !revealDone || finalePlayed.current) return;
     finalePlayed.current = true;
     const t1 = setTimeout(() => {
-      smoke.current?.burst(window.innerWidth / 2, window.innerHeight * 0.55, ["#c9a24a", "#f3d27a", "#8a6a22", "#fff1c1"], {
+      smoke.current?.burst(window.innerWidth / 2, window.innerHeight * 0.55, FINALE_SMOKE, {
         duration: 2600,
         count: 420,
         speed: 1.3,
@@ -236,8 +239,10 @@ export function EndgameScreen({ id }: { id: string }) {
 
       <header className="eg-head">
         <div className="eg-kicker">
+          <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
+          <span className="eg-kicker-sep" aria-hidden="true" />
+          <span>The end game{view && view.stage !== "ended" ? ` · Round ${view.round}` : ""}</span>
           {view?.test && <span className="eg-test">Test</span>}
-          The end game{view && view.stage !== "ended" ? ` · Round ${view.round}` : ""}
         </div>
         <h1 className="eg-caption" key={`c-${caption}`}>{caption || " "}</h1>
         <div className="eg-sub" key={`s-${sub}`}>{sub || " "}</div>
@@ -277,8 +282,9 @@ export function EndgameScreen({ id }: { id: string }) {
       )}
       {finale && (
         <div className="eg-finale">
-          <div className="eg-finale-kicker">The end game</div>
+          <img src="/brand/honest-wordmark-lime.svg" alt="honest" className="eg-wordmark" />
           <div className="eg-finale-title">The game is over</div>
+          <div className="eg-finale-kicker">The end game</div>
         </div>
       )}
 
