@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import * as msg from "./endgameMessages";
-import { banish, getCurrentGame } from "./game";
+import { banish, getCurrentGame, getGame } from "./game";
 import { removeFromOpenRounds } from "./departure";
 import * as slack from "./slack";
 import { getStore } from "./store";
@@ -16,8 +16,8 @@ import { getStore } from "./store";
  * Every vote has an "are you sure?" step (pick, then lock in or go back). Once locked in, it can't change.
  *
  * When the game ends, the host picks the ending. A happy ending just plays the finale. A sad ending (only
- * traitors left) plays the finale, offers TRIPLE YOUR ANNUAL LEAVE!, and the players left play steal or split
- * for it: revealed square by square the same way, then the annual leave is shared out.
+ * traitors left) plays the finale, offers TRIPLE YOUR ANNUAL LEAVE!, and the Traitors left (from the cast's
+ * roles) play steal or split for it: revealed square by square the same way, then the annual leave is shared out.
  */
 
 export type Choice = "end" | "banish";
@@ -72,6 +72,12 @@ export type Endgame = {
   ending?: Ending;
   /** Steal or split: days of annual leave each player won. */
   payout?: Record<string, number>;
+  /** A sad ending: who plays steal or split (the Traitors left). */
+  stealerIds?: string[];
+  /** A test with no Traitors left: everyone plays steal or split, so the rehearsal still works. */
+  stealersAreEveryone?: boolean;
+  /** Why the host's last press didn't work, shown in their controls until the next step. */
+  notice?: string;
   result?: BanishResult;
   /** Earlier rounds, for the record. */
   history: { round: number; decisions: Record<string, Choice | "none">; banished?: BanishResult }[];
@@ -245,6 +251,12 @@ async function closeBallots(eg: Endgame, closed: ReturnType<typeof msg.closedBal
   );
 }
 
+/** Show the host why their last press didn't work. */
+export async function setNotice(eg: Endgame, notice: string) {
+  eg.notice = notice;
+  await save(eg);
+}
+
 export async function refreshControl(eg: Endgame) {
   if (!eg.control) return;
   const k = openVoteKey(eg);
@@ -377,10 +389,9 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
       const decisions = eg.decisions ?? {};
       const anyBanish = Object.values(decisions).some((d) => d === "banish");
       if (!anyBanish) {
-        if (!opts.ending) throw new EndgameError("Choose a happy or a sad ending.");
+        await setEnding(eg, opts.ending, eg.players);
         eg.history.push({ round: eg.round, decisions: decisions as Record<string, Choice | "none"> });
         eg.stage = "ended";
-        eg.ending = opts.ending;
       } else {
         eg.stage = "banishing";
         eg.attempt = 1;
@@ -416,7 +427,7 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
     }
 
     case "banished": {
-      if (eg.players.length - 1 < 2 && !opts.ending) throw new EndgameError("Choose a happy or a sad ending.");
+      if (eg.players.length - 1 < 2) await setEnding(eg, opts.ending, eg.players.filter((p) => p.id !== eg.result?.id));
       eg.players = eg.players.filter((p) => p.id !== eg.result?.id);
       eg.round++;
       eg.order = shuffle(eg.players.map((p) => p.id));
@@ -427,7 +438,6 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
       eg.result = undefined;
       if (eg.players.length < 2) {
         eg.stage = "ended";
-        eg.ending = opts.ending;
       } else {
         eg.stage = "deciding";
         await sendBallots(eg);
@@ -437,7 +447,8 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
 
     case "ended":
       if (eg.ending !== "sad") return eg;
-      // TRIPLE YOUR ANNUAL LEAVE! Steal or split, with fresh squares.
+      // TRIPLE YOUR ANNUAL LEAVE! Steal or split for the Traitors, with fresh squares.
+      if (eg.stealerIds) eg.players = eg.players.filter((p) => eg.stealerIds!.includes(p.id));
       eg.stage = "stealing";
       eg.order = shuffle(eg.players.map((p) => p.id));
       eg.revealed = 0;
@@ -468,9 +479,28 @@ export async function next(id: string, opts: { step?: number; force?: boolean; e
       return eg;
   }
   eg.step++;
+  eg.notice = undefined;
   await save(eg);
   await refreshControl(eg);
   return eg;
+}
+
+/**
+ * Set the ending. A sad ending needs Traitors among the players left (their roles in the cast): only they play
+ * steal or split. In a test with none, everyone plays, so it can still be rehearsed.
+ */
+async function setEnding(eg: Endgame, ending: Ending | undefined, left: EndgamePlayer[]) {
+  if (!ending) throw new EndgameError("Choose a happy or a sad ending.");
+  if (ending === "sad") {
+    const game = await getGame(eg.gameId);
+    const traitors = left.filter((p) => game?.cast.some((c) => c.playerId === p.id && c.role === "traitor"));
+    if (!traitors.length && !eg.test) {
+      throw new EndgameError("None of the players left is a Traitor in the cast, so nobody can play steal or split. Choose a happy ending, or set their roles first.");
+    }
+    eg.stealerIds = (traitors.length ? traitors : left).map((p) => p.id);
+    eg.stealersAreEveryone = !traitors.length;
+  }
+  eg.ending = ending;
 }
 
 /* ---------------- What the screen sees ---------------- */

@@ -136,6 +136,8 @@ const member = (game: Game, playerId: string) => {
 
 /* ---------------- Reading ---------------- */
 
+export const getGame = (id: string) => load(id);
+
 /** The game in progress, creating "Game 1" the first time. */
 export async function getCurrentGame(): Promise<Game> {
   const id = await getStore().getJSON<string>(CURRENT_GAME);

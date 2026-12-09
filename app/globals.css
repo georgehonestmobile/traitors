@@ -678,7 +678,7 @@ select.paper-select.set { color: var(--ok); border-color: var(--border-strong); 
 
 /* ---------- Sad ending: TRIPLE YOUR ANNUAL LEAVE! (cheesy on purpose) ---------- */
 .al-stars {
-  --al-start: 10s;
+  --al-start: 5s;
   position: absolute; inset: 0; z-index: 4; pointer-events: none; display: grid; place-items: center;
   background: radial-gradient(ellipse at center, rgba(10,16,15,0.35), rgba(10,16,15,0.8));
   animation: al-dim 900ms ease-out var(--al-start) both;

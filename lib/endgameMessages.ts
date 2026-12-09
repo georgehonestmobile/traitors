@@ -221,7 +221,7 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
       ...button("😈 Sad ending: steal or split", `${EG_NEXT}_sad`, `${ref}:sad`, "danger"),
       confirm: {
         title: { type: "plain_text", text: "Sad ending?" },
-        text: { type: "mrkdwn", text: `The finale plays, then *TRIPLE YOUR ANNUAL LEAVE!* The players left play steal or split for ${days(AL_POT)} of annual leave.` },
+        text: { type: "mrkdwn", text: `The finale plays, then *TRIPLE YOUR ANNUAL LEAVE!* The Traitors left play steal or split for ${days(AL_POT)} of annual leave.` },
         confirm: { type: "plain_text", text: "Sad ending" },
         deny: { type: "plain_text", text: "Back" },
       },
@@ -247,6 +247,8 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
       deny: { type: "plain_text", text: "Wait" },
     },
   });
+
+  if (eg.notice) blocks.push(section(`⚠️ ${esc(eg.notice)}`));
 
   // Any ballot Slack wouldn't take.
   const failed = eg.stage === "deciding" || eg.stage === "banishing" || eg.stage === "stealing" ? eg.players.filter((p) => eg.ballots[p.id]?.error) : [];
@@ -276,7 +278,7 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
           section(
             banish
               ? "At least one player wants to banish."
-              : "*Everyone chose to end the game.* How does it end?\n🎉 *Happy*: the finale.\n😈 *Sad* (only traitors left): the finale, then they play steal or split for annual leave.",
+              : "*Everyone chose to end the game.* How does it end?\n🎉 *Happy*: the finale.\n😈 *Sad* (only Traitors left): the finale, then the Traitors play steal or split for annual leave.",
           ),
         );
         if (banish) actions.push(nextBtn("▶ Send the banishment vote"));
@@ -311,10 +313,14 @@ export function controlMessage(eg: Endgame, votes: Record<string, EndgameVote>):
     }
     case "ended":
       if (eg.ending === "sad") {
+        const stealers = eg.players.filter((p) => !eg.stealerIds || eg.stealerIds.includes(p.id));
+        const sittingOut = eg.players.filter((p) => !stealers.includes(p));
         blocks.push(
           section(
             `😈 *A sad ending.* The screen plays the finale, then *TRIPLE YOUR ANNUAL LEAVE!*\n` +
-              `When you're ready, send ${and(eg.players.map((p) => esc(p.name)))} the steal-or-split vote for ${days(AL_POT)} of annual leave.`,
+              `When you're ready, send ${and(stealers.map((p) => esc(p.name)))} the steal-or-split vote for ${days(AL_POT)} of annual leave.` +
+              (sittingOut.length ? `\n${and(sittingOut.map((p) => esc(p.name)))} ${sittingOut.length === 1 ? "isn't a Traitor, so sits" : "aren't Traitors, so sit"} it out.` : "") +
+              (eg.stealersAreEveryone ? "\n🧪 Nobody left is a Traitor in the cast, so in this test everyone plays." : ""),
           ),
         );
         actions.push(nextBtn("▶ Send the steal-or-split vote"));

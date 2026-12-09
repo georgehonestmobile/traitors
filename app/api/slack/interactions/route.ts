@@ -69,7 +69,11 @@ export async function POST(req: Request) {
         } catch (e) {
           console.error(e);
           const fresh = await endgame.getEndgame(id);
-          if (fresh) await endgame.refreshControl(fresh);
+          if (fresh) {
+            // Tell the host why (e.g. a sad ending with no Traitors left).
+            if (e instanceof endgame.EndgameError) await endgame.setNotice(fresh, e.message);
+            await endgame.refreshControl(fresh);
+          }
         }
       });
     } else if (Object.hasOwn(RSVP_CHOICES, action.action_id)) {

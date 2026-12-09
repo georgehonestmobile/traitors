@@ -86,7 +86,7 @@ export function EndgamePanel({
                   type="button"
                   className="btn ghost small"
                   disabled={busy}
-                  onClick={() => run({ action: "next", id: current.id, ending: "sad" }, "Sad ending? After the finale, the players left play steal or split for annual leave.")}
+                  onClick={() => run({ action: "next", id: current.id, ending: "sad" }, "Sad ending? After the finale, the Traitors left play steal or split for annual leave.")}
                 >
                   😈 Sad ending (backup)
                 </button>
