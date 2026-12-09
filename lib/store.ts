@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 
-export type Player = { id: string; name: string; avatar?: string };
+/** `photo`: a large Slack picture (for the end-game screen), only fetched fresh from Slack. */
+export type Player = { id: string; name: string; avatar?: string; photo?: string };
 
 export type Delivery = {
   /** DM channel id between the bot and this player */

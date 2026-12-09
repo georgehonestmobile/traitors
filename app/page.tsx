@@ -15,6 +15,8 @@ import { DeleteRoundButton } from "@/components/DeleteRoundButton";
 import { GameHeader } from "@/components/GameHeader";
 import { NotPlayingPanel } from "@/components/NotPlayingPanel";
 import { SchedulePanel } from "@/components/SchedulePanel";
+import { EndgamePanel } from "@/components/EndgamePanel";
+import { currentEndgame, getEndgame } from "@/lib/endgame";
 import { StatusPill } from "@/components/StatusPill";
 import { Timeline } from "@/components/Timeline";
 import { TodoPanel } from "@/components/TodoPanel";
@@ -119,6 +121,14 @@ export default async function Home() {
   );
   const nextLabel = schedule.next ? `Next: ${formatDay(schedule.next.date)} ${schedule.next.kind === "end" ? "end game" : schedule.next.kind}` : undefined;
 
+  // The end game: the current one, or the last one if it has finished.
+  const lastEndgameId = await store.getJSON<string>("endgame:last");
+  const eg = (await currentEndgame()) ?? (lastEndgameId ? await getEndgame(lastEndgameId) : null);
+  const HOST_ID = "U05NPDYL8ES";
+  const controllers = [...everyone.filter((p) => notPlaying.has(p.id)), ...directory.filter((p) => !game.cast.some((c) => c.playerId === p.id && c.status === "in"))]
+    .filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)
+    .sort((a, b) => (a.id === HOST_ID ? -1 : b.id === HOST_ID ? 1 : a.name.localeCompare(b.name)));
+
   const outLabels = Object.fromEntries(
     game.cast
       .filter((c) => c.status !== "in")
@@ -159,6 +169,15 @@ export default async function Home() {
         </div>
 
         <div className="side">
+          {game.status === "active" && !slackError && (
+            <EndgamePanel
+              current={eg && !eg.cancelledAt && eg.gameId === game.id ? { id: eg.id, stage: eg.stage, round: eg.round, players: eg.players.length, controller: everyone.find((p) => p.id === eg.controllerId)?.name ?? "The host" } : null}
+              candidates={game.cast.filter((c) => c.status === "in" && !notPlaying.has(c.playerId)).map((c) => ({ id: c.playerId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))}
+              controllers={controllers.map((p) => ({ id: p.id, name: p.name }))}
+              defaultController={controllers[0]?.id}
+            />
+          )}
+
           <SchedulePanel summary={schedule} plannedStart={game.plannedStart} today={today} ended={game.status === "ended"} setUp={setUp} />
 
           <section className="panel">

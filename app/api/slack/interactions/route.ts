@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import * as endgame from "@/lib/endgame";
+import { EG_BACK, EG_FORCE, EG_LOCK, EG_NEXT, EG_PICK, refFromBlockId } from "@/lib/endgameMessages";
 import { recordRsvp, type RsvpChoice } from "@/lib/meeting";
 import { castVote } from "@/lib/rounds";
 import { castRevote } from "@/lib/revote";
@@ -42,6 +44,30 @@ export async function POST(req: Request) {
       if (!roundId || !targetId) continue;
       const message = await castRevote(roundId, userId, targetId);
       if (payload.response_url) await respond(payload.response_url, message);
+    } else if (action.action_id === EG_PICK || action.action_id === EG_LOCK || action.action_id === EG_BACK) {
+      // The end game: pick, then lock in (or go back).
+      const ref = refFromBlockId(action.block_id ?? "");
+      if (!ref) continue;
+      const value: string = action.selected_option?.value ?? action.value ?? "";
+      const message =
+        action.action_id === EG_PICK ? await endgame.pick(ref, userId, value)
+        : action.action_id === EG_LOCK ? await endgame.lockIn(ref, userId, value)
+        : await endgame.back(ref, userId);
+      if (payload.response_url) await respond(payload.response_url, message);
+    } else if (action.action_id === EG_NEXT || action.action_id === EG_FORCE) {
+      // The host moving the end game on. Answer Slack straight away; sending ballots can take a moment.
+      const [id, step] = String(action.value ?? "").split(":");
+      const eg = id ? await endgame.getEndgame(id) : null;
+      if (!eg || eg.controllerId !== userId) continue;
+      after(async () => {
+        try {
+          await endgame.next(id, { step: Number(step), force: action.action_id === EG_FORCE });
+        } catch (e) {
+          console.error(e);
+          const fresh = await endgame.getEndgame(id);
+          if (fresh) await endgame.refreshControl(fresh);
+        }
+      });
     } else if (Object.hasOwn(RSVP_CHOICES, action.action_id)) {
       const roundId = roundIdFromRsvpBlockId(action.block_id ?? "");
       if (!roundId) continue;

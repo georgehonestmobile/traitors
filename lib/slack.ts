@@ -33,7 +33,7 @@ type SlackUser = {
   is_bot?: boolean;
   is_app_user?: boolean;
   real_name?: string;
-  profile?: { display_name?: string; real_name?: string; image_72?: string };
+  profile?: { display_name?: string; real_name?: string; image_72?: string; image_512?: string; image_192?: string };
 };
 
 /** All real (non-bot, non-deleted) people in the workspace. */
@@ -60,6 +60,7 @@ export async function listPlayers(): Promise<Player[]> {
         id: u.id,
         name: u.profile?.display_name || u.profile?.real_name || u.real_name || u.id,
         avatar: u.profile?.image_72,
+        photo: u.profile?.image_512 || u.profile?.image_192,
       });
     }
     cursor = data.response_metadata?.next_cursor || undefined;
